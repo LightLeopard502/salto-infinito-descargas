@@ -1,0 +1,14 @@
+// Servidor de los retos (proyecto de Supabase propio del juego; servidor/retos.sql). La clave es la pública: solo deja usar las dos funciones.
+// Con url vacía el juego funciona igual, pero quien reta no se entera de que han aceptado.
+const SERVER = { url: 'https://eqytmzdofxnwjrbrjqbr.supabase.co', key: 'sb_publishable_EjXtqWi3Ds7KlZ0bsGZ2og_yTf7CwIZ' };
+export const online = () => !!SERVER.url;
+async function call(fn, body) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
+  try {
+    const r = await fetch(`${SERVER.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SERVER.key, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
+    return r.ok ? await r.json() : null;
+  } catch { return null; } finally { clearTimeout(t); }
+}
+// null = no se ha podido preguntar; false = el servidor no lo admite
+export const tellAccepted = (code, name) => call('aceptar_reto', { p_reto: code, p_quien: name });
+export const askAccepted = (codes) => call('retos_aceptados_de', { p_retos: codes });

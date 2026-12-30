@@ -10,12 +10,14 @@ export function encode(name, place, m) {
   for (let i = 0; i < 5; i++) { s = ABC[n % 32] + s; n = Math.floor(n / 32); }
   return `${name}-${s}`;
 }
+// Detrás del código va un número al azar (JOSE-7K3QX2-M4T9ZB) que distingue cada reto: con él se sabe quién lo ha aceptado.
+export const stamp = (code) => `${code}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ABC[b % 32]).join('')}`;
 // Vale el código solo o el mensaje entero que lo trae.
 export function decode(text) {
-  for (const [, name, s] of String(text).toUpperCase().normalize('NFC').matchAll(/([A-ZÑ0-9]{1,10})\s*-\s*([2-9A-HJ-NP-Z]{6})(?![A-ZÑ0-9])/g)) {
+  for (const [, name, s, id] of String(text).toUpperCase().normalize('NFC').matchAll(/([A-ZÑ0-9]{1,10})\s*-\s*([2-9A-HJ-NP-Z]{6})(?![A-ZÑ0-9])(?:-([2-9A-HJ-NP-Z]{6})(?![A-ZÑ0-9]))?/g)) {
     let n = 0; for (const c of s.slice(0, 5)) n = n * 32 + ABC.indexOf(c);
     const place = PLACES[Math.floor(n / TOP)]; if (!place || ABC[check(name, n)] !== s[5]) continue;
-    return { name, place, m: Math.expm1((n % TOP) / FINE) };
+    return { name, place, m: Math.expm1((n % TOP) / FINE), ...(id && { code: `${name}-${s}-${id}` }) };
   }
   return null;
 }

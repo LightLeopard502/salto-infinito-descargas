@@ -12,7 +12,8 @@ import { unlock, setSound, setWind, setMusic, sleep, sfx, buzz } from './audio.j
 import { TASKS, PRIZES, roll, ready, canClaim, prizeNow, claim, collect, count, pending } from './daily.js';
 import { canNotify, allowed, ask, settings, schedule } from './avisos.js';
 import { feats, owed, cash, ofPlace } from './logros.js';
-import { encode, decode, cleanName } from './duel.js';
+import { encode, decode, cleanName, stamp } from './duel.js';
+import { online, tellAccepted, askAccepted } from './servidor.js';
 // Lo que se comparte lleva siempre la descarga y la web, también desde la versión de prueba
 const LINKS = BUILD ?? { apk: 'https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito.apk', site: 'https://lightleopard502.github.io/salto-infinito-descargas/' };
 
@@ -363,20 +364,54 @@ const myPlace = () => (data.best[data.stage] ? data.stage : data.open.findLast((
 function drawDuel() {
   const id = myPlace(), b = data.best[id]; $('mine').textContent = b ? `Tu récord ${from(id)}: ${reach(id, b)}` : `Aún no tienes récord ${from(id)}. Haz una partida y vuelve.`; $('send').disabled = !b;
   $('foes').innerHTML = data.rivals.map((r, i) => `<li class="${r.won ? 'won' : ''}"><span><b>${r.name}</b><small>${reach(r.place, r.m)} ${from(r.place)}</small><small class="how">${r.won ? 'Superado' : !data.open.includes(r.place) ? `Primero tienes que llegar a ${STAGES[r.place].place}` : `Te faltan ${fmt(Math.max(1, r.m - data.best[r.place]))}`}</small></span>${!r.won && data.open.includes(r.place) ? `<button class="slab go" data-foe="${i}">Saltar</button>` : ''}<button class="x" data-drop="${i}" aria-label="Quitar a ${r.name}">×</button></li>`).join('') || '<li class="none">Cuando metas un código, tu amigo saldrá aquí y verás su marca azul mientras saltas.</li>';
+  $('took').hidden = !data.takers.length; $('takers').innerHTML = data.takers.map((t) => `<li><span><b>${t.name}</b><small>${reach(t.place, t.m)} ${from(t.place)}</small></span></li>`).join('');
 }
 const APP = location.hostname === 'juego.saltoinfinito.app'; // dentro del APK comparte Android (MainActivity.java)
+// El mismo récord lleva siempre el mismo código: así se puede mandar a varios amigos y se sabe quién acepta.
+function myCode(id) {
+  const base = encode(data.name, id, data.best[id]); let s = data.sent.find((x) => x.code.startsWith(`${base}-`));
+  if (!s) { s = { code: stamp(base), place: id, m: data.best[id] }; data.sent = [s, ...data.sent].slice(0, 20); save(data); } return s.code;
+}
+// Con conexión: cuenta los retos que has aceptado y pregunta quién ha aceptado los tuyos. Lo que no salga se repite la próxima vez.
+let busy = false, again = false;
+async function sync() {
+  if (!online()) return; if (busy) { again = true; return; } busy = true;
+  try {
+    if (data.name) for (const r of data.rivals.filter((o) => o.told === false)) {
+      const ok = await tellAccepted(r.code, data.name); if (ok === null) break;
+      r.told = true; save(data); if (ok && mode === 'duel' && data.rivals[0] === r) $('duelSay').textContent = `Has aceptado el reto de ${r.name}. Le saldrá en su juego.`;
+    }
+    const list = data.sent.length ? await askAccepted(data.sent.map((s) => s.code)) : null; let fresh = false;
+    for (const { reto, quien } of Array.isArray(list) ? list : []) {
+      const s = data.sent.find((x) => x.code === reto), name = cleanName(quien); if (!s || !name || s.by?.includes(name)) continue;
+      (s.by ??= []).push(name); data.takers = [{ name, place: s.place, m: s.m, fresh: true }, ...data.takers.filter((t) => t.name !== name || t.place !== s.place)].slice(0, 12); fresh = true;
+    }
+    if (fresh) { save(data); if (mode === 'duel') drawDuel(); taken(); }
+  } finally { busy = false; if (again) { again = false; sync(); } }
+}
+// En la portada, sin tapar otros avisos ni la partida
+function taken() {
+  const l = data.takers.filter((t) => t.fresh), on = l.length > 0 && $('update').hidden && $('install').hidden;
+  if (on) $('takenSay').innerHTML = `<b>${l.length > 1 ? `${l.slice(0, -1).map((t) => t.name).join(', ')} y ${l.at(-1).name} han` : `${l[0].name} ha`} aceptado tu reto</b>${l.length > 1 ? 'Mira cuáles en Hoy, Retar a un amigo.' : `${reach(l[0].place, l[0].m)} ${from(l[0].place)}`}`.replace('</b>ll', '</b>Ll');
+  if (on && $('taken').hidden && mode === 'home') sfx.pack();
+  $('taken').hidden = !on; $('home').classList.toggle('news', ['update', 'install', 'taken'].some((k) => !$(k).hidden));
+}
+click('takenOk', () => { for (const t of data.takers) delete t.fresh; save(data); taken(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 async function send() {
   data.name = cleanName($('myName').value); $('myName').value = data.name; if (!data.name) { $('duelSay').textContent = 'Escribe antes tu nombre.'; $('myName').focus(); return; } save(data);
-  const id = myPlace(), text = `He conseguido ${reach(id, data.best[id])} ${from(id)} en Salto Infinito. ¿Me superas?\n\nEn el juego entra en Hoy, Retar a un amigo, y pega este código:\n${encode(data.name, id, data.best[id])}\n\nAndroid (descarga): ${LINKS.apk}\niPhone (web): ${LINKS.site}?reto=${encodeURIComponent(encode(data.name, id, data.best[id]))}`;
+  const id = myPlace(), code = myCode(id), text = `He conseguido ${reach(id, data.best[id])} ${from(id)} en Salto Infinito. ¿Me superas?\n\nEn el juego entra en Hoy, Retar a un amigo, y pega este código:\n${code}\n\nAndroid (descarga): ${LINKS.apk}\niPhone (web): ${LINKS.site}?reto=${encodeURIComponent(code)}`;
   if (APP) { location.href = `https://${location.hostname}/compartir?t=${encodeURIComponent(text)}`; return; }
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); $('duelSay').textContent = 'Reto copiado. Pégalo en un mensaje para tu amigo.'; } catch { $('duelSay').textContent = `Mándale este código: ${encode(data.name, id, data.best[id])}`; }
+  try { await navigator.clipboard.writeText(text); $('duelSay').textContent = 'Reto copiado. Pégalo en un mensaje para tu amigo.'; } catch { $('duelSay').textContent = `Mándale este código: ${code}`; }
 }
 function accept(text = $('code').value) {
   const r = decode(text); if (!r) { $('duelSay').textContent = 'Ese código no es válido. Cópialo entero, con el nombre y el guion.'; return; }
-  data.rivals = [{ ...r, won: beats(r.place, r) }, ...data.rivals.filter((o) => o.name !== r.name || o.place !== r.place)].slice(0, 12); save(data); $('code').value = ''; $('code').blur(); sfx.pack();
-  $('duelSay').textContent = data.rivals[0].won ? `Ya superas a ${r.name}. Mándale tú el reto.` : `Reto de ${r.name} aceptado.`; drawDuel();
+  if (data.sent.some((s) => s.code === r.code)) { $('duelSay').textContent = 'Ese reto es tuyo. Mándaselo a un amigo.'; return; }
+  data.rivals = [{ ...r, won: beats(r.place, r), ...(r.code && { told: false }) }, ...data.rivals.filter((o) => o.name !== r.name || o.place !== r.place)].slice(0, 12); save(data); $('code').value = ''; $('code').blur(); sfx.pack();
+  $('duelSay').textContent = `Has aceptado el reto de ${r.name}${data.rivals[0].won ? ', y ya lo superas' : ''}.${online() && r.code && !data.name ? ' Pon tu nombre arriba para que lo sepa.' : ''}`; drawDuel(); sync();
 }
+$('myName').addEventListener('change', () => { const n = cleanName($('myName').value); if (n) { data.name = n; save(data); sync(); } });
 click('toDuel', () => duel(() => today())); click('retar', () => duel(backOver)); click('duelBack', () => duelBack()); click('send', send); click('accept', () => accept());
 $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') accept(); });
 $('foes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.drop) { data.rivals.splice(+b.dataset.drop, 1); save(data); drawDuel(); } else { data.stage = data.rivals[+b.dataset.foe].place; save(data); start(); } });
@@ -523,9 +558,9 @@ function news(g) {
     $('offText').textContent = g.message || (g.url ? 'Esta versión de prueba ya no funciona. Instala la nueva para seguir jugando.' : 'Esta versión de prueba ya no funciona. ¡Gracias por jugar!'); $('offGo').textContent = g.label || 'Descargar la nueva'; $('offGo').hidden = !g.url; if (g.url) $('offGo').href = g.url; return;
   }
   if (mode === 'off') home();
-  const on = g.update && !hushed; $('update').hidden = !on; $('home').classList.toggle('news', on); $('getUpdate').href = g.url;
+  const on = g.update && !hushed; $('update').hidden = !on; taken(); $('getUpdate').href = g.url;
 }
-click('later', () => { hushed = true; $('update').hidden = true; $('home').classList.remove('news'); });
+click('later', () => { hushed = true; $('update').hidden = true; taken(); });
 
 // Botón Atrás de Android: devuelve false cuando toca salir de la app.
 window.atras = () => { if (mode === 'home' || mode === 'off') return false; if (mode === 'play') pause(!paused); else if (mode === 'shop') shopBack(); else if (mode === 'dress') undress(); else if (mode === 'album') machine(); else if (mode === 'today') todayBack(); else if (mode === 'duel') duelBack(); else if (mode === 'config') setBack(); else if (mode === 'machine') { if (world.machine.busy) world.machine.skip(); else machineBack(); } else home(); return true; };
@@ -539,8 +574,9 @@ if (BUILD?.web) {
   navigator.serviceWorker?.register('sw.js').catch(() => {});
   const code = new URLSearchParams(location.search).get('reto'); if (code) { history.replaceState(null, '', location.pathname); if (decode(code)) { duel(home); accept(code); } }
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (apple && !app && !data.noTip) { $('install').hidden = false; $('home').classList.add('news'); }
+  if (apple && !app && !data.noTip) { $('install').hidden = false; }
 }
-click('installOk', () => { data.noTip = true; save(data); $('install').hidden = true; $('home').classList.remove('news'); });
+click('installOk', () => { data.noTip = true; save(data); $('install').hidden = true; taken(); });
+taken(); sync();
 window.juego = { today, duel, get foe() { return foe; }, get sim() { return sim; }, get lesson() { return lesson; }, machine, album, pull, learn, dress, data, world, advance, start, home, shop, pause: (p) => { paused = p; } }; // para pruebas
 requestAnimationFrame((n) => { last = n; loop(n); });
