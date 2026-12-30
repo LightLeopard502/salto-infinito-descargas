@@ -1,0 +1,2 @@
+{ "name": "Salto Infinito", "short_name": "Salto Infinito", "lang": "es", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#58b83e", "theme_color": "#1c2433",
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }

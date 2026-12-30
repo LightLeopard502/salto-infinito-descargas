@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Salto Infinito</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salto Infinito">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Salto Infinito">
+<meta property="og:description" content="Salta del patio de casa a la Luna, a Marte y más allá.">
+<meta property="og:image" content="https://lightleopard502.github.io/salto-infinito-descargas/icon-512.png">
+<meta name="theme-color" content="#1c2433">
+<link rel="preload" href="fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/salto.png" as="image">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Escena del juego"></canvas>
+<div id="touch"></div><div id="frost"></div><div id="dark"></div>
+<div id="load" role="status">
+  <p id="loadName"><span>Salto</span><span>Infinito</span></p>
+  <div id="loadJump"><img src="img/salto.png" alt="" width="220" height="220"><i id="loadMat"></i><i id="loadLegs"></i></div>
+  <div id="loadBar"><i></i></div>
+  <p>Tensando la lona</p>
+</div>
+<p id="nogl" hidden>Este navegador no puede mostrar gráficos 3D. Prueba con Chrome actualizado.</p>
+
+<div id="hud" hidden>
+  <div class="bar"><div id="alt">0 m</div><button id="pauseBtn" class="cube" data-i="pause" aria-label="Pausa"></button></div>
+  <div id="runCoins" class="money" data-i="coin" role="img" aria-label="Monedas de este salto"><b id="runN">0</b></div>
+  <div id="tanks"><div id="air" class="tank" data-i="o2" role="img" aria-label="Oxígeno"><i></i></div><div id="heat" class="tank" data-i="heat" role="img" aria-label="Calor"><i></i></div></div>
+  <div id="warns" aria-hidden="true"></div>
+  <div id="goal"><p><b id="goalName"></b><span id="goalM"></span></p></div>
+  <div id="track" aria-hidden="true"><div id="foe" hidden><i></i></div><div id="bestMark"><i></i></div><div id="me"><i></i></div></div>
+  <div id="banner" role="status"></div>
+  <div id="lesson" hidden><p id="lessonText" class="tape" role="status"></p><i id="hand" hidden></i></div>
+  <button id="skip" hidden>Omitir tutorial</button>
+  <div id="ring" hidden><i></i><i></i></div>
+  <div id="back" class="tape" hidden>Vuelve a la lona</div>
+  <button id="drop" class="slab dark" hidden>Bajar</button>
+</div>
+
+<section id="home">
+  <button id="play"><span>Toca para saltar</span></button>
+  <div class="bar"><span class="money" data-i="coin"><b id="homeCoins">0</b></span><button id="homeConfig" class="cube" data-i="gear" aria-label="Ajustes"></button></div>
+  <p id="best" class="tape"></p>
+  <div class="from" hidden role="group" aria-label="Desde dónde saltas"></div>
+  <button id="homeMachine" class="slab" data-i="caps">Máquina</button>
+  <button id="homeToday" class="slab dark" data-i="day">Hoy</button>
+  <div id="update" role="alert" hidden><p><b>Hay una versión nueva</b>Instálala encima. No pierdes nada.</p><a id="getUpdate" class="slab go">Descargar</a><button id="later" aria-label="Ahora no">×</button></div>
+  <div id="install" hidden><p><b>Ponlo como una app</b>En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Hazlo antes de empezar: la partida de aquí no pasa a la app.</p><button id="installOk" class="slab go">Vale</button></div>
+  <div class="foot tabs">
+    <button id="homeShop" class="slab" data-i="tool">Taller</button>
+    <button id="homeDress" class="slab dark" data-i="suit">Vestir</button>
+    <button id="homeMap" class="slab dark" data-i="map">Ruta</button>
+  </div>
+</section>
+
+<section id="shop" hidden>
+  <div class="bar"><button id="shopBack" class="cube" data-i="back" aria-label="Volver"></button><span class="money" data-i="coin"><b id="shopCoins">0</b></span></div>
+  <div id="stamp" aria-hidden="true">Montado</div>
+  <div id="bench">
+    <div class="from" hidden role="group" aria-label="Taller de"></div>
+    <div id="cats" role="group" aria-label="Qué mejorar"><button data-cat="tramp" data-i="tramp">Trampolín</button><button data-cat="cold" data-i="suit">Traje</button><button data-cat="o2" data-i="o2">Oxígeno</button></div>
+    <h2 id="itemName"></h2>
+    <p id="stat"><span id="itemWhat"></span><span id="itemVal"></span></p>
+    <div id="levels" role="group" aria-label="Niveles"></div>
+    <div class="do"><button id="buy" class="slab"></button><button id="shopPlay" class="slab dark">Saltar</button></div>
+    <button class="gift" id="gift">Prueba: +500 monedas</button>
+  </div>
+</section>
+
+<section id="dress" hidden>
+  <div class="bar"><button id="dressBack" class="cube" data-i="back" aria-label="Volver"></button><span class="money" data-i="coin"><b id="dressCoins">0</b></span></div>
+  <div class="bench">
+    <div id="racks" role="group" aria-label="Qué cambiar"><button data-rack="who">Personaje</button><button data-rack="dye">Colores</button><button data-rack="mark">Dibujo</button><button data-rack="hat">Adorno</button></div>
+    <div id="parts" role="group" aria-label="Qué parte del traje"><button data-part="0">Principal</button><button data-part="1">Segundo</button><button data-part="2">Detalles</button></div>
+    <div id="tiles" role="group" aria-label="Opciones"></div>
+    <h2 id="lookName"></h2>
+    <button id="wear" class="slab"></button>
+  </div>
+</section>
+
+<section id="machine" hidden>
+  <button id="skipPull" aria-label="Saltar la animación" hidden></button>
+  <div class="bar"><button id="machineBack" class="cube" data-i="back" aria-label="Volver"></button><span class="money" data-i="coin"><b id="machineCoins">0</b></span></div>
+  <div id="pullBox" class="bench">
+    <p id="left"></p>
+    <div class="do"><button id="pull" class="slab go"></button><button id="toAlbum" class="slab dark"></button></div>
+    <button class="gift">Prueba: +500 monedas</button>
+  </div>
+  <div id="prize" class="bench" hidden role="status">
+    <p id="prizeRar" class="tape"></p><h2 id="prizeName"></h2><p id="prizeFrom"></p>
+    <button id="prizeDone" class="tape" hidden></button>
+    <div class="do"><button id="prizeWear" class="slab"></button><button id="prizeMore" class="slab dark">Otra</button></div>
+  </div>
+</section>
+
+<section id="album" hidden>
+  <div class="bar"><button id="albumBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Colección <span id="albumN"></span></h2><span class="money" data-i="coin"><b id="albumCoins">0</b></span></div>
+  <div id="pages"></div>
+</section>
+
+<section id="map" hidden>
+  <div class="bar"><button id="mapBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Ruta y récords</h2></div>
+  <div id="stops"></div>
+  <div class="tests"><button id="openAll">Prueba: abrir todo</button><button id="lockAll">Prueba: bloquear todo</button><button id="nextSeason"></button></div>
+</section>
+
+<section id="today" class="page" hidden>
+  <div class="bar"><button id="todayBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Hoy</h2><span class="money" data-i="coin"><b id="todayCoins">0</b></span></div>
+  <div class="scroll">
+    <h3>Premio diario</h3><ol id="week"></ol><button id="claim" class="slab"></button>
+    <p class="hint">Si un día no entras, no pierdes nada: sigues donde ibas.</p>
+    <h3>Misiones de hoy</h3><ul id="tasks"></ul>
+    <button id="toDuel" class="slab go" data-i="duel">Retar a un amigo</button>
+  </div>
+</section>
+
+<section id="duel" class="page" hidden>
+  <div class="bar"><button id="duelBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Retos</h2></div>
+  <div class="scroll">
+    <h3>Manda tu récord</h3><p id="mine"></p>
+    <div class="line"><input id="myName" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="send" class="slab go">Enviar</button></div>
+    <h3>¿Te han retado?</h3>
+    <div class="line"><input id="code" placeholder="Pega el código" aria-label="Código del reto" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="accept" class="slab">Aceptar</button></div>
+    <p id="duelSay" role="status"></p>
+    <h3>Tus rivales</h3><ul id="foes"></ul>
+  </div>
+</section>
+
+<section id="config" class="page" hidden>
+  <div class="bar"><button id="configBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Ajustes</h2></div>
+  <div class="scroll">
+    <ul id="opts" class="opts"></ul>
+    <div id="bell" class="opts" hidden><div><span>Avisos<small id="bellSay"></small></span><button id="bellGo" class="switch" role="switch" aria-label="Avisos"></button></div><button id="bellFix" class="link" hidden>Abrir los ajustes del móvil</button></div>
+    <button id="again2" class="slab dark" data-i="again">Repetir el tutorial</button>
+  </div>
+</section>
+
+<section id="over" hidden>
+  <p id="cause" class="tape red"></p>
+  <p id="reached"></p><p id="record" class="tape"></p>
+  <div id="route"><div id="rLine"><i id="rFill"></i><i id="rBest"></i><i id="rMe"></i></div><span id="rA"></span><span id="rB"></span></div>
+  <p id="next"></p>
+  <button id="retar" class="link" hidden>Retar a un amigo con este récord</button>
+  <button id="done" class="tape" hidden></button>
+  <p id="haul"><span class="money" data-i="coin"><b id="won"></b></span><small>Llevas <b id="total"></b></small></p>
+  <div class="foot"><button id="toHome" class="cube big" data-i="home" aria-label="Inicio"></button><button id="again" class="slab go" data-i="again">Otra vez</button><button id="toShop" class="cube big" data-i="tool" aria-label="Taller"></button></div>
+</section>
+
+<section id="arrived" hidden>
+  <p id="arrTitle" class="tape big"></p>
+  <p class="tape red">Trampolín nuevo montado</p>
+  <p id="arrG"></p>
+  <div class="foot"><span class="money" data-i="coin"><b id="bonus"></b></span><button id="playMoon" class="slab go">A por Marte</button></div>
+</section>
+
+<section id="pause" hidden><p class="tape big">Pausa</p><button id="resume" class="slab go">Seguir</button><button id="relearn" class="slab dark">Tutorial</button><button id="tune" class="slab dark"></button><button id="quit" class="slab dark">Dejarlo</button></section>
+<section id="ready" hidden><p class="tape big">¡Ya sabes!</p><p class="note">Coge monedas y mejora en el Taller para llegar cada vez más arriba.</p><span class="money" data-i="coin" id="readyGift"><b>+20</b></span><button id="readyGo" class="slab go">A saltar</button></section>
+<div id="flash"></div>
+<section id="off" hidden><p class="tape big">Se acabó</p><p id="offText" class="note"></p><a id="offGo" class="slab go"></a></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

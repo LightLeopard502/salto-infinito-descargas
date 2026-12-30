@@ -1,0 +1,1 @@
+export default { web: true, code: 11, date: '2026-12-30T19:22:34Z', version: 'https://raw.githubusercontent.com/LightLeopard502/salto-infinito-descargas/main/version.json', apk: 'https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito.apk', site: 'https://lightleopard502.github.io/salto-infinito-descargas/' };

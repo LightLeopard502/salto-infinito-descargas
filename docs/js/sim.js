@@ -1,0 +1,265 @@
+// Simulación pura: sin gráficos ni DOM, para poder probarla sola (tools/bot.mjs).
+import { STAGES, UPGRADES, FIELD, PAD, CRUISE, FALL, CONTACT, TAP, toMetres, toUnits, gravityAt, pull, realSpeed, airUse, coldUse } from './config.js';
+
+export const STEP = 1 / 120;
+const BASE = 10, REFILL = 0.5, REFILL_DECAY = 0.6;
+
+// Qué obstáculos salen en cada franja (en metros sobre el punto de salida).
+const HAZARDS = {
+  earth: [
+    { from: 0, gap: 44, kinds: ['bird', 'bird', 'drone'] },
+    { from: 800, gap: 38, kinds: ['balloon', 'bird', 'balloon'] },
+    { from: 7e3, gap: 34, kinds: ['plane', 'plane', 'balloon'] },
+    { from: 13e3, gap: 33, kinds: ['probe', 'probe', 'meteor'] },
+    { from: 42e3, gap: 32, kinds: ['meteor'] },
+    { from: 150e3, gap: 30, kinds: ['satellite', 'satellite', 'meteor'] },
+  ],
+  station: [{ from: 0, gap: 38, kinds: ['junk', 'satellite'] }, { from: 3e6, gap: 34, kinds: ['junk', 'satellite', 'meteor'] }, { from: 40e6, gap: 32, kinds: ['meteor', 'junk'] }],
+  moon: [{ from: 0, gap: 36, kinds: ['meteor'] }, { from: 15e3, gap: 36, kinds: ['meteor', 'meteor', 'satellite'] }],
+  mars: [{ from: 0, gap: 38, kinds: ['drone', 'meteor'] }, { from: 20e3, gap: 34, kinds: ['meteor', 'satellite'] }, { from: 5e9, gap: 30, kinds: ['meteor'] }],
+  jupiter: [{ from: 0, gap: 38, kinds: ['storm', 'storm', 'probe'] }, { from: 100e3, gap: 34, kinds: ['meteor', 'satellite'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
+  europa: [{ from: 0, gap: 38, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 34, kinds: ['ice', 'satellite', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
+  saturn: [{ from: 0, gap: 38, kinds: ['storm', 'ice'] }, { from: 100e3, gap: 32, kinds: ['ice', 'ice', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor', 'ice'] }],
+  titan: [{ from: 0, gap: 38, kinds: ['drone', 'storm', 'probe'] }, { from: 600e3, gap: 34, kinds: ['ice', 'satellite'] }, { from: 2e9, gap: 31, kinds: ['meteor', 'ice'] }],
+  uranus: [{ from: 0, gap: 37, kinds: ['ice', 'storm'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor'] }],
+  titania: [{ from: 0, gap: 37, kinds: ['meteor', 'drone'] }, { from: 100e3, gap: 32, kinds: ['meteor', 'ice'] }],
+  neptune: [{ from: 0, gap: 36, kinds: ['storm', 'storm', 'ice'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor', 'satellite'] }],
+  triton: [{ from: 0, gap: 36, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor', 'satellite'] }],
+  proxima: [{ from: 0, gap: 38, kinds: ['flare', 'flare', 'probe'] }, { from: 2e9, gap: 34, kinds: ['flare', 'meteor'] }, { from: 1e12, gap: 31, kinds: ['meteor'] }],
+  b345: [{ from: 0, gap: 37, kinds: ['ray', 'ray', 'fly'] }, { from: 5e6, gap: 32, kinds: ['meteor', 'ray'] }, { from: 1e12, gap: 31, kinds: ['meteor', 'ufo'] }],
+  k72: [{ from: 0, gap: 37, kinds: ['fly', 'fly', 'ray'] }, { from: 5e6, gap: 32, kinds: ['meteor', 'fly'] }, { from: 1e12, gap: 31, kinds: ['meteor', 'ufo'] }],
+  t908: [{ from: 0, gap: 37, kinds: ['jelly', 'jelly', 'ray'] }, { from: 5e6, gap: 32, kinds: ['ice', 'jelly'] }, { from: 1e12, gap: 31, kinds: ['ice', 'meteor', 'ufo'] }],
+  z1010: [{ from: 0, gap: 36, kinds: ['jelly', 'fly', 'ray'] }, { from: 5e6, gap: 31, kinds: ['meteor', 'jelly'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
+  v1: [{ from: 0, gap: 37, kinds: ['flare', 'probe', 'flare'] }, { from: 35e9, gap: 34, kinds: ['flare', 'meteor'] }, { from: 1e13, gap: 31, kinds: ['meteor', 'ufo'] }],
+  g212: [{ from: 0, gap: 36, kinds: ['shard', 'shard', 'ray'] }, { from: 5e6, gap: 31, kinds: ['shard', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  n640: [{ from: 0, gap: 36, kinds: ['rock', 'fly', 'rock'] }, { from: 5e6, gap: 31, kinds: ['rock', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  romano: [{ from: 0, gap: 36, kinds: ['bolt', 'bolt', 'probe'] }, { from: 30e9, gap: 33, kinds: ['bolt', 'meteor'] }, { from: 1e13, gap: 30, kinds: ['meteor', 'ufo'] }],
+  r1500: [{ from: 0, gap: 36, kinds: ['gear', 'drone', 'gear'] }, { from: 5e6, gap: 31, kinds: ['gear', 'satellite'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  q88: [{ from: 0, gap: 36, kinds: ['jelly', 'ray', 'fly'] }, { from: 5e6, gap: 31, kinds: ['jelly', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
+  agujero: [{ from: 0, gap: 35, kinds: ['rock', 'meteor', 'junk'] }, { from: 1e13, gap: 31, kinds: ['rock', 'meteor'] }, { from: 1e17, gap: 30, kinds: ['ufo', 'meteor'] }],
+};
+const KIND = {
+  bird: { r: 0.55, v: 2.4 }, drone: { r: 0.7, v: 3.4 }, balloon: { r: 1.25, v: 0.7 },
+  probe: { r: 1.0, v: 0.9 }, plane: { r: 1.0, v: 6, wrap: 9 }, satellite: { r: 0.95, v: 2 }, junk: { r: 0.8, v: 3 }, meteor: { r: 0.8, v: 2.6, vy: -5 },
+  storm: { r: 1.0, v: 1.6 }, ice: { r: 0.85, v: 1.8, vy: -3 }, ray: { r: 1.0, v: 2.8 }, fly: { r: 0.65, v: 3.6 }, jelly: { r: 0.9, v: 0.9 }, ufo: { r: 1.0, v: 4.4 }, flare: { r: 0.9, v: 2, vy: 2.5 },
+  shard: { r: 0.85, v: 2, vy: -2.5 }, rock: { r: 1.1, v: 1.3 }, bolt: { r: 0.85, v: 2.4, vy: 2.5 }, gear: { r: 1.0, v: 3 },
+};
+
+export class Sim {
+  constructor(levels, stageId = 'earth', rng = Math.random) {
+    this.stage = STAGES[stageId];
+    this.rng = rng;
+    this.levels = levels;
+    const up = UPGRADES[stageId];
+    this.cap = up.tramp.values[levels.tramp];
+    this.gain = 14 + this.cap * (this.stage.cruise ? 0.57 : 0.45); // unos cinco botes buenos para llegar al tope del trampolín
+    this.airTime = up.o2.values[levels.o2];
+    this.coldTime = up.cold.values[levels.cold];
+    this.state = 'play';
+    this.phase = 'down';
+    this.u = 9; this.vy = this.stage.g < 1 ? -3 : 0; // donde casi no hay gravedad, empieza ya cayendo
+    this.x = 0; this.tx = 0; this.vx = 0;
+    this.power = 9; this.apex = 9; this.maxU = 0;
+    this.air = 1; this.heat = 1;
+    this.coins = 0; this.combo = 0; this.bounces = 0;
+    this.tapErr = null; this.contact = 0; this.safe = 0;
+    this.cause = null; this.time = 0;
+    this.events = [];
+    this.objs = [];
+    this.resetSky();
+  }
+
+  get metres() { return toMetres(this.stage, this.u); }
+  get maxMetres() { return this.stage.baseM + toMetres(this.stage, this.maxU); }
+  get speed() { return realSpeed(this.stage, this.metres, toMetres(this.stage, this.apex), this.phase === 'down'); }
+  emit(type, data) { this.events.push({ type, ...data }); }
+
+  steer(dx) { this.tx = Math.max(-FIELD, Math.min(FIELD, this.tx + dx)); }
+
+  // Segundos hasta tocar la lona (Infinity si aún queda mucho).
+  eta() {
+    if (this.phase !== 'down' || this.u > 60) return Infinity;
+    let { u, vy } = this, t = 0;
+    while (u > 0 && t < 3) {
+      vy = this.fallSpeed(vy, u, 1 / 60);
+      u += vy / 60; t += 1 / 60;
+    }
+    return Math.max(0, t + (u < 0 ? -u / vy : 0));
+  }
+  fallSpeed(vy, u, dt) { return Math.max(vy - gravityAt(this.stage, u) * dt, -Math.min(FALL, CRUISE + 0.6 * u)); }
+
+  tap() {
+    if (this.state !== 'play' || this.tapErr !== null) return false;
+    if (this.phase === 'contact') this.tapErr = this.contact * 0.7;
+    else {
+      const e = this.eta();
+      if (e > TAP.early) return false;
+      this.tapErr = e;
+    }
+    this.emit('tap', { err: this.tapErr });
+    return true;
+  }
+
+  // Dejar de subir antes de tiempo, para volver con aire y calor.
+  drop() {
+    if (this.state !== 'play' || this.phase !== 'up' || this.brake) return;
+    this.brake = true;
+    this.power *= 0.92;
+  }
+
+  // Lo que llena una recarga. Con los tanques enormes de los sitios lejanos tiene tope en segundos, para que el salto no se eternice.
+  boost(secs) { return this.stage.cruise ? Math.min(0.25, 25 / secs) : 0.25; }
+
+  step() {
+    if (this.state !== 'play') return;
+    const dt = STEP, s = this.stage;
+    this.time += dt;
+    if (this.safe > 0) this.safe -= dt;
+
+    // Inercia: para moverse de lado hay que acelerar y frenar. Con aire te apoyas
+    // en él; en el vacío solo empujan los pequeños propulsores del traje.
+    const push = s.hasAir && this.u < 256 ? 95 : 65;
+    const want = Math.max(-14, Math.min(14, (this.tx - this.x) * 9));
+    this.ax = Math.max(-push, Math.min(push, (want - this.vx) * 16));
+    this.vx += this.ax * dt;
+    this.x += this.vx * dt;
+
+    if (this.phase === 'contact') {
+      this.contact += dt;
+      if (this.contact >= CONTACT) this.launch();
+      return;
+    }
+    if (this.phase === 'up') {
+      // Solo frena la gravedad: la energía del salto decide la altura máxima.
+      const g = gravityAt(s, this.u);
+      if (this.brake) this.vy -= Math.max(40, g) * dt;
+      else if (this.vy ** 2 / 2 >= pull(s, this.apex) - pull(s, this.u)) this.vy -= g * dt;
+      if (this.vy <= 0) { this.phase = 'down'; this.vy = 0; this.brake = false; this.apex = this.u; this.emit('apex'); }
+    } else {
+      this.vy = this.fallSpeed(this.vy, this.u, dt);
+    }
+    this.u += this.vy * dt;
+    if (this.u > this.maxU && this.bounces > 0) this.maxU = this.u;
+
+    const m = this.metres;
+    const a = airUse(this.stage, m), c = coldUse(this.stage, m);
+    this.air -= a * dt / this.airTime;
+    this.heat -= c * dt / this.coldTime;
+    if (this.air <= 0) return this.die('air');
+    if (this.heat <= 0) return this.die('cold');
+
+    if (this.stage.next && this.u >= this.stage.goalU) {
+      this.maxU = this.stage.goalU;
+      this.state = 'arrived';
+      return this.emit('arrived');
+    }
+
+    this.fill(this.u + 34);
+    this.collide(dt);
+
+    if (this.phase === 'down' && this.u <= 0) {
+      this.u = 0;
+      if (Math.abs(this.x) > PAD) { if (!this.lesson) return this.die('fall'); this.x = this.tx = Math.sign(this.x) * 1.8; this.vx = 0; }
+      this.phase = 'contact'; this.contact = 0;
+      this.impact = Math.min(1, 0.35 + this.power / 200);
+      // Cada bote recarga algo menos que el anterior: así ninguna partida es eterna.
+      const refill = (this.stage.cruise ? Math.min(REFILL, 75 / this.airTime) : REFILL) * REFILL_DECAY ** this.bounces;
+      this.air = Math.min(1, this.air + refill);
+      this.heat = Math.min(1, this.heat + refill);
+      this.emit('touch');
+    }
+  }
+
+  launch() {
+    const e = this.tapErr;
+    let q = 'none', next = Math.max(BASE, this.power * 0.7);
+    if (e !== null) {
+      q = e <= TAP.perfect ? 'perfect' : e <= TAP.good ? 'good' : 'early';
+      next = this.power + this.gain * { perfect: 1, good: 0.6, early: 0.2 }[q];
+    }
+    this.combo = q === 'perfect' ? this.combo + 1 : 0;
+    this.power = this.apex = Math.min(this.cap, next);
+    this.vy = Math.min(this.stage.cruise ?? CRUISE, Math.sqrt(2 * pull(this.stage, this.apex)));
+    this.phase = 'up'; this.tapErr = null; this.brake = false;
+    this.bounces++;
+    this.resetSky();
+    this.emit('launch', { q, combo: this.combo, capped: next >= this.cap });
+  }
+
+  die(cause) {
+    this.cause = cause;
+    this.state = 'dead';
+    this.emit('dead', { cause });
+  }
+
+  resetSky() {
+    this.objs.length = 0;
+    this.coinY = 9 + this.rng() * 12; this.hazY = 24 + this.rng() * 16;
+    this.packY = toUnits(this.stage, this.stage.hasAir ? 9e3 : 200) + this.rng() * 30;
+    this.lane = 0;
+  }
+
+  // Crea lo que hay por encima hasta la altura `top`.
+  fill(top) {
+    const s = this.stage, R = this.rng;
+    if (this.phase !== 'up') return;
+    top = Math.min(top, this.apex + 3);
+    while (this.coinY < top) {
+      const y = this.coinY;
+      const to = (R() * 2 - 1) * 3.6, n = 3;
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1), e = t * t * (3 - 2 * t);
+        this.objs.push({ t: 'coin', x: this.lane + (to - this.lane) * e, y: y + i * 1.6, r: 0.5 });
+      }
+      this.lane = to;
+      this.coinY += n * 1.6 + 34 + R() * 22;
+    }
+    while (this.hazY < top) {
+      const y = this.hazY, m = toMetres(s, y);
+      const z = HAZARDS[s.id].findLast((h) => m >= h.from);
+      const t = z.kinds[Math.floor(R() * z.kinds.length)], k = KIND[t];
+      const dir = R() < 0.5 ? -1 : 1;
+      this.objs.push({ t, x: (R() * 2 - 1) * 3.8, y: y + (k.vy ? 6 : 0), r: k.r, vx: dir * k.v * (0.8 + R() * 0.4), vy: k.vy || 0, wrap: k.wrap, bad: true, seed: R(), burn: s.hasAir && m < 130e3 });
+      this.hazY += z.gap * (s.cruise ? s.goalU / 500 : 1) * (0.75 + R() * 0.5); // viaje más largo y rápido: obstáculos más separados
+    }
+    while (this.packY < top) {
+      this.objs.push({ t: R() < 0.55 ? 'air' : 'heat', x: (R() * 2 - 1) * 3.5, y: this.packY, r: 0.85 });
+      this.packY += 95 + R() * 30;
+    }
+  }
+
+  collide(dt) {
+    const cy = this.u + 0.9;
+    for (const o of this.objs) {
+      if (o.gone) continue;
+      const dy = o.y - cy;
+      if (dy > 26 || dy < -26) continue;
+      if (o.vx) {
+        o.x += o.vx * dt; o.y += o.vy * dt;
+        const lim = o.wrap ?? FIELD;
+        if (o.wrap) { if (Math.abs(o.x) > lim) o.x = -Math.sign(o.vx) * lim; }
+        else if (Math.abs(o.x) > lim) { o.x = Math.sign(o.x) * lim; o.vx = -Math.sign(o.x) * Math.abs(o.vx); }
+      }
+      const dx = o.x - this.x, reach = o.bad ? o.r + 0.42 : o.r + 0.75;
+      if (dx * dx + dy * dy > reach * reach) continue;
+      if (o.bad) {
+        if (this.phase !== 'up' || this.safe > 0 || this.lesson) continue;
+        o.gone = true; this.safe = 1;
+        // El choque roba velocidad y te empuja hacia el otro lado.
+        this.brake = true; this.vy = Math.min(this.vy, 8); this.power *= 0.92;
+        this.vx = -Math.sign(dx || 1) * 9; this.tx = Math.max(-FIELD, Math.min(FIELD, this.x - Math.sign(dx || 1) * 1.6));
+        if (airUse(this.stage, this.metres) > 0) { this.air = Math.max(0.05, this.air - 0.1); this.heat = Math.max(0.05, this.heat - 0.1); }
+        this.combo = 0;
+        this.emit('hit', { kind: o.t, x: o.x, y: o.y });
+      } else {
+        o.gone = true;
+        if (o.t === 'coin') { this.coins++; this.emit('coin', { x: o.x, y: o.y }); }
+        else {
+          if (o.t === 'air') this.air = Math.min(1, this.air + this.boost(this.airTime));
+          else this.heat = Math.min(1, this.heat + this.boost(this.coldTime));
+          this.emit('pack', { kind: o.t, x: o.x, y: o.y });
+        }
+      }
+    }
+  }
+}
