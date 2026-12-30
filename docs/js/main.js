@@ -9,11 +9,11 @@ import BUILD from './build.js';
 import { watch } from './gate.js';
 import { load, save } from './storage.js';
 import { unlock, setSound, setWind, setMusic, sleep, sfx, buzz } from './audio.js';
-import { TASKS, PRIZES, roll, ready, canClaim, prizeNow, claim, collect, count, pending } from './daily.js';
+import { TASKS, PRIZES, roll, ready, canClaim, prizeNow, claim, collect, count, pending, dayOf } from './daily.js';
 import { canNotify, allowed, ask, settings, schedule } from './avisos.js';
 import { feats, owed, cash, ofPlace } from './logros.js';
 import { encode, decode, cleanName, stamp } from './duel.js';
-import { online, tellAccepted, askAccepted } from './servidor.js';
+import { online, tellAccepted, tellBeaten, askState } from './servidor.js';
 // Lo que se comparte lleva siempre la descarga y la web, también desde la versión de prueba
 const LINKS = BUILD ?? { apk: 'https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito.apk', site: 'https://salto-infinito-descargas.lightleopard502.workers.dev/' };
 
@@ -105,6 +105,7 @@ function drawMap() { // galaxias de lejos a cerca; la desplegada enseña sus sit
   $('nextSeason').textContent = `Prueba: ver ${SEASONS[(SEASONS.indexOf(world.season) + 1) % 4]}`; $('openAll').hidden = data.open.length === ORDER.length; $('lockAll').hidden = data.open.length === 1;
 }
 function home() {
+  if (performance.now() - asked > 60000) sync();
   mode = 'home'; ending = false; clearFx(); demo(); world.camY = 2.6; world.home = 1; show('home'); setWind(0);
   $('best').textContent = data.best[data.stage] ? `Récord ${fmt(data.best[data.stage])}` : `${STAGES[data.stage].goalName.replace(' negro', '')} a ${fmt(STAGES[data.stage].metres)}`;
   places(); $('homeMachine').classList.toggle('hot', (data.coins >= PRICE && pool().length > 0) || owed(data).length > 0);
@@ -292,7 +293,7 @@ $('pages').addEventListener('click', (e) => { const f = e.target.closest('[data-
 const undress = () => { world.kid.style = data.style; home(); };
 
 function finish() {
-  const S = sim.stage, m = sim.maxMetres - S.baseM, record = m > data.best[S.id]; data.runs++; data.coins += sim.coins; if (record) data.best[S.id] = m; const beat = duels(S.id); tally(); save(data); schedule(data);
+  const S = sim.stage, m = sim.maxMetres - S.baseM, record = m > data.best[S.id]; data.runs++; data.coins += sim.coins; if (record) data.best[S.id] = m; const beat = duels(S.id); tally(); save(data); schedule(data); sync();
   mode = 'over'; setWind(0); clearFx();
   $('cause').textContent = { cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín' }[sim.cause];
   $('reached').textContent = fmt(m);
@@ -301,7 +302,7 @@ function finish() {
   const nextMark = LANDMARKS[S.id].find(([h]) => h > m), pc = (x) => `${Math.min(100, toUnits(S, x) / S.goalU * 100)}%`;
   $('next').textContent = nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : `Siguiente parada: ${sim.stage.goal}`;
   if (S.hot && !data.levels[S.id].cold) $('next').textContent = `Necesitas el ${UPGRADES[S.id].cold.names[1].toLowerCase()}: ${UPGRADES[S.id].cold.costs[0]} monedas en el Taller`;
-  if (beat) $('next').textContent = `¡Has superado a ${beat}!`; else if (foe) $('next').textContent = `Te faltan ${fmt(Math.max(1, foe.m - m))} para alcanzar a ${foe.name}`;
+  if (beat) $('next').textContent = `¡Has superado a ${beat.names}!${beat.pay ? ` +${beat.pay} monedas` : ''}`; else if (foe) $('next').textContent = `Te faltan ${fmt(Math.max(1, foe.m - m))} para alcanzar a ${foe.name}`;
   $('retar').hidden = !record; drawDone();
   $('rA').textContent = S.name; $('rB').textContent = S.goalName;
   $('rMe').style.left = pc(m); $('rFill').style.width = pc(m); $('rBest').style.left = pc(data.best[S.id]);
@@ -309,12 +310,12 @@ function finish() {
   show('over');
 }
 function arrived() {
-  const to = sim.stage.next, first = !data.open.includes(to), prize = first ? 100 : 20;
-  data.coins += sim.coins + prize; data.runs++; data.best[sim.stage.id] = sim.stage.metres; duels(sim.stage.id); tally();
-  if (first) data.open = ORDER.filter((k) => k === to || data.open.includes(k)); data.stage = to; save(data);
-  $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
+  const to = sim.stage.next, first = !data.open.includes(to), prize = first ? 100 : 20; let beat = null;
+  data.coins += sim.coins + prize; data.runs++; data.best[sim.stage.id] = sim.stage.metres; beat = duels(sim.stage.id); tally();
+  if (first) data.open = ORDER.filter((k) => k === to || data.open.includes(k)); data.stage = to; save(data); sync();
+  $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}${beat ? `\n¡Has superado a ${beat.names}!` : ''}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
   $('flash').className = 'go'; sfx.win(); buzz([40, 60, 120]); setWind(0);
-  setTimeout(() => { mode = 'arrived'; clearFx(); demo(); world.camY = 2.6; world.home = 1; world.trampIn = 0; $('bonus').textContent = `+${fmtInt(prize)}`; show('arrived'); }, 450);
+  setTimeout(() => { mode = 'arrived'; clearFx(); demo(); world.camY = 2.6; world.home = 1; world.trampIn = 0; $('bonus').textContent = `+${fmtInt(prize + (beat?.pay ?? 0))}`; show('arrived'); }, 450);
   setTimeout(() => { $('flash').className = ''; }, 1500);
 }
 
@@ -358,14 +359,20 @@ $('tasks').addEventListener('click', (e) => { const b = e.target.closest('[data-
 let foe = null, foePassed = false; // el rival más cercano por encima de tu récord en este sitio
 const whole = (id, m) => m >= STAGES[id].metres * 0.999, beats = (id, r) => data.best[id] >= r.m || (whole(id, r.m) && whole(id, data.best[id]));
 function pickFoe(id) { foe = data.rivals.filter((r) => r.place === id && !r.won).sort((a, b) => a.m - b.m)[0] ?? null; foePassed = false; if (foe) foe = { ...foe, u: toUnits(STAGES[id], foe.m) }; }
-function duels(id) { const l = data.rivals.filter((r) => r.place === id && !r.won && beats(id, r)); for (const r of l) r.won = true; return l.map((r) => r.name).join(' y '); }
+// Da por superados los retos de este sitio: paga cada uno (hasta tres al día) y deja apuntado que hay que decírselo a quien retó.
+const BEAT_PAY = 100;
+function duels(id) {
+  const l = data.rivals.filter((r) => r.place === id && !r.won && beats(id, r)), day = dayOf(); if (!l.length) return null;
+  if (data.duelPay?.day !== day) data.duelPay = { day, n: 0 }; const paid = Math.min(l.length, 3 - data.duelPay.n); data.duelPay.n += paid; data.coins += paid * BEAT_PAY;
+  for (const r of l) { r.won = true; if (r.code) r.shout = false; } return { names: l.map((r) => r.name).join(' y '), pay: paid * BEAT_PAY };
+}
 function duel(back) { if (back) duelBack = back; mode = 'duel'; paused = false; clearFx(); $('myName').value = data.name; $('code').value = ''; $('duelSay').textContent = ''; show('duel'); drawDuel(); }
 const from = (id) => `desde ${STAGES[id].place}`, reach = (id, m) => (whole(id, m) ? `llegar a ${STAGES[id].goal}`.replace(' a el ', ' al ') : fmt(m));
 const myPlace = () => (data.best[data.stage] ? data.stage : data.open.findLast((k) => data.best[k]) ?? data.stage); // recién llegado a un sitio, se manda el récord del anterior
 function drawDuel() {
   const id = myPlace(), b = data.best[id]; $('mine').textContent = b ? `Tu récord ${from(id)}: ${reach(id, b)}` : `Aún no tienes récord ${from(id)}. Haz una partida y vuelve.`; $('send').disabled = !b;
   $('foes').innerHTML = data.rivals.map((r, i) => `<li class="${r.won ? 'won' : ''}"><span><b>${r.name}</b><small>${reach(r.place, r.m)} ${from(r.place)}</small><small class="how">${r.won ? 'Superado' : !data.open.includes(r.place) ? `Primero tienes que llegar a ${STAGES[r.place].place}` : `Te faltan ${fmt(Math.max(1, r.m - data.best[r.place]))}`}</small></span>${!r.won && data.open.includes(r.place) ? `<button class="slab go" data-foe="${i}">Saltar</button>` : ''}<button class="x" data-drop="${i}" aria-label="Quitar a ${r.name}">×</button></li>`).join('') || '<li class="none">Cuando metas un código, tu amigo saldrá aquí y verás su marca azul mientras saltas.</li>';
-  $('took').hidden = !data.takers.length; $('takers').innerHTML = data.takers.map((t) => `<li><span><b>${t.name}</b><small>${reach(t.place, t.m)} ${from(t.place)}</small></span></li>`).join('');
+  $('took').hidden = !data.takers.length; $('takers').innerHTML = data.takers.map((t, i) => `<li><span><b>${t.name}</b><small>${reach(t.place, t.m)} ${from(t.place)}</small>${t.mark ? `<small class="how">Te ha superado: ${reach(t.place, t.mark.m)}</small>` : ''}</span>${canBack(t) ? `<button class="slab go" data-back="${i}">Revancha</button>` : ''}</li>`).join('');
 }
 const APP = location.hostname === 'juego.saltoinfinito.app'; // dentro del APK comparte Android (MainActivity.java)
 // El mismo récord lleva siempre el mismo código: así se puede mandar a varios amigos y se sabe quién acepta.
@@ -374,7 +381,7 @@ function myCode(id) {
   if (!s) { s = { code: stamp(base), place: id, m: data.best[id] }; data.sent = [s, ...data.sent].slice(0, 20); save(data); } return s.code;
 }
 // Con conexión: cuenta los retos que has aceptado y pregunta quién ha aceptado los tuyos. Lo que no salga se repite la próxima vez.
-let busy = false, again = false;
+let busy = false, again = false, asked = 0;
 async function sync() {
   if (!online()) return; if (busy) { again = true; return; } busy = true;
   try {
@@ -382,22 +389,36 @@ async function sync() {
       const ok = await tellAccepted(r.code, data.name); if (ok === null) break;
       r.told = true; save(data); if (ok && mode === 'duel' && data.rivals[0] === r) $('duelSay').textContent = `Has aceptado el reto de ${r.name}. Le saldrá en su juego.`;
     }
-    const list = data.sent.length ? await askAccepted(data.sent.map((s) => s.code)) : null; let fresh = false;
-    for (const { reto, quien } of Array.isArray(list) ? list : []) {
-      const s = data.sent.find((x) => x.code === reto), name = cleanName(quien); if (!s || !name || s.by?.includes(name)) continue;
-      (s.by ??= []).push(name); data.takers = [{ name, place: s.place, m: s.m, fresh: true }, ...data.takers.filter((t) => t.name !== name || t.place !== s.place)].slice(0, 12); fresh = true;
+    if (data.name) for (const r of data.rivals.filter((o) => o.shout === false)) {
+      if (await tellBeaten(r.code, data.name, myCode(r.place)) === null) break; r.shout = r.told = true; save(data);
+    }
+    asked = performance.now(); const list = data.sent.length ? await askState(data.sent.map((s) => s.code)) : null; let fresh = false;
+    for (const { reto, quien, marca } of Array.isArray(list) ? list : []) {
+      const s = data.sent.find((x) => x.code === reto), name = cleanName(quien); if (!s || !name) continue;
+      const b = marca && s.beat?.[name] !== marca ? decode(marca) : null, mark = b?.code && b.name === name && b.place === s.place ? { code: b.code, m: b.m } : null; if (!mark && s.by?.includes(name)) continue;
+      if (!s.by?.includes(name)) (s.by ??= []).push(name); if (mark) (s.beat ??= {})[name] = marca;
+      data.takers = [{ name, place: s.place, m: s.m, fresh: true, ...(mark && { mark }) }, ...data.takers.filter((t) => t.name !== name || t.place !== s.place)].slice(0, 12); fresh = true;
     }
     if (fresh) { save(data); if (mode === 'duel') drawDuel(); taken(); }
   } finally { busy = false; if (again) { again = false; sync(); } }
 }
-// En la portada, sin tapar otros avisos ni la partida
+// Hay revancha si su marca sigue por encima de la tuya y no la has aceptado ya
+const canBack = (t) => !!t.mark && !beats(t.place, t.mark) && !data.rivals.some((r) => r.code === t.mark.code);
+function back(t) { delete t.fresh; save(data); taken(); duel(mode === 'duel' ? null : home); accept(t.mark.code); }
+// En la portada, sin tapar otros avisos ni la partida. Primero, de uno en uno, quien te ha superado; luego, juntos, los que han aceptado.
 function taken() {
-  const l = data.takers.filter((t) => t.fresh), on = l.length > 0 && $('update').hidden && $('install').hidden;
-  if (on) $('takenSay').innerHTML = `<b>${l.length > 1 ? `${l.slice(0, -1).map((t) => t.name).join(', ')} y ${l.at(-1).name} han` : `${l[0].name} ha`} aceptado tu reto</b>${l.length > 1 ? 'Mira cuáles en Hoy, Retar a un amigo.' : `${reach(l[0].place, l[0].m)} ${from(l[0].place)}`}`.replace('</b>ll', '</b>Ll');
+  const all = data.takers.filter((t) => t.fresh), w = all.find((t) => t.mark), l = w ? [w] : all, on = l.length > 0 && $('update').hidden && $('install').hidden, up = (x) => x[0].toUpperCase() + x.slice(1);
+  if (on) {
+    const what = w ? 'superado' : 'aceptado', who = l.length > 1 ? `${l.slice(0, -1).map((t) => t.name).join(', ')} y ${l.at(-1).name} han` : `${l[0].name} ha`;
+    $('takenSay').innerHTML = `<b>${who} ${what} tu reto</b>${l.length > 1 ? 'Mira cuáles en Hoy, Retar a un amigo.' : up(`${reach(l[0].place, w ? w.mark.m : l[0].m)} ${from(l[0].place)}`)}`;
+    $('takenOk').textContent = w && canBack(w) ? 'Revancha' : 'Vale'; $('takenNo').hidden = !(w && canBack(w));
+  }
   if (on && $('taken').hidden && mode === 'home') sfx.pack();
   $('taken').hidden = !on; $('home').classList.toggle('news', ['update', 'install', 'taken'].some((k) => !$(k).hidden));
 }
-click('takenOk', () => { for (const t of data.takers) delete t.fresh; save(data); taken(); });
+const seenTaken = () => { const w = data.takers.find((t) => t.fresh && t.mark); if (w) delete w.fresh; else for (const t of data.takers) delete t.fresh; save(data); taken(); };
+click('takenOk', () => { const w = data.takers.find((t) => t.fresh && t.mark); if (w && canBack(w)) back(w); else seenTaken(); }); click('takenNo', seenTaken);
+$('takers').addEventListener('click', (e) => { const b = e.target.closest('[data-back]'); if (b) back(data.takers[+b.dataset.back]); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 async function send() {
   data.name = cleanName($('myName').value); $('myName').value = data.name; if (!data.name) { $('duelSay').textContent = 'Escribe antes tu nombre.'; $('myName').focus(); return; } save(data);
@@ -409,7 +430,7 @@ async function send() {
 function accept(text = $('code').value) {
   const r = decode(text); if (!r) { $('duelSay').textContent = 'Ese código no es válido. Cópialo entero, con el nombre y el guion.'; return; }
   if (data.sent.some((s) => s.code === r.code)) { $('duelSay').textContent = 'Ese reto es tuyo. Mándaselo a un amigo.'; return; }
-  data.rivals = [{ ...r, won: beats(r.place, r), ...(r.code && { told: false }) }, ...data.rivals.filter((o) => o.name !== r.name || o.place !== r.place)].slice(0, 12); save(data); $('code').value = ''; $('code').blur(); sfx.pack();
+  data.rivals = [{ ...r, won: beats(r.place, r), ...(r.code && { told: false, ...(beats(r.place, r) && { shout: false }) }) }, ...data.rivals.filter((o) => o.name !== r.name || o.place !== r.place)].slice(0, 12); save(data); $('code').value = ''; $('code').blur(); sfx.pack();
   $('duelSay').textContent = `Has aceptado el reto de ${r.name}${data.rivals[0].won ? ', y ya lo superas' : ''}.${online() && r.code && !data.name ? ' Pon tu nombre arriba para que lo sepa.' : ''}`; drawDuel(); sync();
 }
 $('myName').addEventListener('change', () => { const n = cleanName($('myName').value); if (n) { data.name = n; save(data); sync(); } });
@@ -581,5 +602,5 @@ if (BUILD?.web) {
 }
 click('installOk', () => { data.noTip = true; save(data); $('install').hidden = true; taken(); });
 taken(); sync();
-window.juego = { today, duel, get foe() { return foe; }, get sim() { return sim; }, get lesson() { return lesson; }, machine, album, pull, learn, dress, data, world, advance, start, home, shop, pause: (p) => { paused = p; } }; // para pruebas
+window.juego = { finish, today, duel, get foe() { return foe; }, get sim() { return sim; }, get lesson() { return lesson; }, machine, album, pull, learn, dress, data, world, advance, start, home, shop, pause: (p) => { paused = p; } }; // para pruebas
 requestAnimationFrame((n) => { last = n; loop(n); });

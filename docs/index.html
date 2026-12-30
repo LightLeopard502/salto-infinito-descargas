@@ -55,7 +55,7 @@
   <button id="homeMachine" class="slab" data-i="caps">Máquina</button>
   <button id="homeToday" class="slab dark" data-i="day">Hoy</button>
   <div id="update" role="alert" hidden><p><b>Hay una versión nueva</b>Instálala encima. No pierdes nada.</p><a id="getUpdate" class="slab go">Descargar</a><button id="later" aria-label="Ahora no">×</button></div>
-  <div id="taken" role="status" hidden><p id="takenSay"></p><button id="takenOk" class="slab go">Vale</button></div>
+  <div id="taken" role="status" hidden><p id="takenSay"></p><button id="takenOk" class="slab go">Vale</button><button id="takenNo" aria-label="Ahora no">×</button></div>
   <div id="install" hidden><p><b>Ponlo como una app</b>En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Hazlo antes de empezar: la partida de aquí no pasa a la app.</p><button id="installOk" class="slab go">Vale</button></div>
   <div class="foot tabs">
     <button id="homeShop" class="slab" data-i="tool">Taller</button>
@@ -134,7 +134,7 @@
     <div class="line"><input id="code" placeholder="Pega el código" aria-label="Código del reto" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="accept" class="slab">Aceptar</button></div>
     <p id="duelSay" role="status"></p>
     <div id="took" hidden><h3>Han aceptado tu reto</h3><ul id="takers"></ul></div>
-    <h3>Tus rivales</h3><ul id="foes"></ul>
+    <h3>Tus rivales</h3><p class="hint">Supera a uno y ganas 100 monedas, hasta tres veces al día.</p><ul id="foes"></ul>
   </div>
 </section>
 

@@ -1,4 +1,4 @@
-// Servidor de los retos (proyecto de Supabase propio del juego; servidor/retos.sql). La clave es la pública: solo deja usar las dos funciones.
+// Servidor de los retos (proyecto de Supabase propio del juego; servidor/retos.sql y retos-2.sql). La clave es la pública: solo deja usar esas funciones.
 // Con url vacía el juego funciona igual, pero quien reta no se entera de que han aceptado.
 const SERVER = { url: 'https://eqytmzdofxnwjrbrjqbr.supabase.co', key: 'sb_publishable_EjXtqWi3Ds7KlZ0bsGZ2og_yTf7CwIZ' };
 export const online = () => !!SERVER.url;
@@ -11,4 +11,5 @@ async function call(fn, body) {
 }
 // null = no se ha podido preguntar; false = el servidor no lo admite
 export const tellAccepted = (code, name) => call('aceptar_reto', { p_reto: code, p_quien: name });
-export const askAccepted = (codes) => call('retos_aceptados_de', { p_retos: codes });
+export const tellBeaten = (code, name, mark) => call('superar_reto', { p_reto: code, p_quien: name, p_marca: mark });
+export const askState = (codes) => call('estado_retos', { p_retos: codes });

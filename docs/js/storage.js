@@ -3,7 +3,7 @@ import { STAGES, ORDER } from './config.js';
 // esta función por el almacenamiento nativo sin tocar el resto.
 const KEY = 'trampolin-v1';
 const zero = () => ({ tramp: 0, cold: 0, o2: 0 });
-const fresh = () => ({ v: 5, coins: 0, levels: Object.fromEntries(ORDER.map((k) => [k, zero()])), best: Object.fromEntries(ORDER.map((k) => [k, 0])), open: ['earth'], stage: 'earth', runs: 0, fx: true, vibrate: true, style: { who: 'base', hat: 'no', mark: 'no', c: [null, null, null] }, owned: [], learned: false, music: true, name: '', rivals: [], daily: null, notify: null, dyes: null, feats: [], sent: [], takers: [] });
+const fresh = () => ({ v: 5, coins: 0, levels: Object.fromEntries(ORDER.map((k) => [k, zero()])), best: Object.fromEntries(ORDER.map((k) => [k, 0])), open: ['earth'], stage: 'earth', runs: 0, fx: true, vibrate: true, style: { who: 'base', hat: 'no', mark: 'no', c: [null, null, null] }, owned: [], learned: false, music: true, name: '', rivals: [], daily: null, notify: null, dyes: null, feats: [], sent: [], takers: [], duelPay: null });
 export function load() {
   const base = fresh();
   try {
