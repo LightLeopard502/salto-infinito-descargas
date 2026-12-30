@@ -520,7 +520,9 @@ addEventListener('keydown', (e) => {
 });
 function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; pointers.clear(); setWind(0); show(p ? 'pause' : null); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); schedule(data); } else { if (mode === 'home') home(); if (mode === 'today') today(); if (refused && allowed()) window.permiso(true); } sleep(document.hidden); });
-document.addEventListener('pointerdown', () => { unlock(); }, { once: true });
+// La música arranca al abrir el juego. En la web el navegador no deja que suene hasta el primer toque: se intenta en cada uno hasta que suene.
+const wakeUp = () => { if (!unlock()) return; for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.removeEventListener(k, wakeUp); };
+for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, wakeUp); unlock();
 addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); // en los campos hace falta para pegar
 addEventListener('resize', () => { world.resize(); if (paused) world.frame(sim, 0, clock, 'play'); });
 

@@ -13,8 +13,8 @@ export function unlock() {
       windGain = ctx.createGain(); windGain.gain.value = 0; wind.connect(f).connect(windGain).connect(master); wind.start();
       band = player(ctx, master); disc = deck(ctx, master); mix(); setInterval(() => { if (disc.busy(waiting)) return; if (waiting || disc.due) { waiting = null; mix(); } if (!real && ctx.state === 'running' && (tune[2] > 0 || performance.now() < tail)) band.run(ctx.currentTime + 0.6); }, 150);
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
-  } catch { ctx = null; }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx.state === 'running';
+  } catch { ctx = null; return false; }
 }
 // Efectos y vibración, por separado de la música.
 export function setSound(effects, vibrate) { fx = effects; shake = vibrate; if (!fx) setWind(0); }
