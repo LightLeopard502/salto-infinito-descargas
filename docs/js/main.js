@@ -319,6 +319,7 @@ function arrived() {
 }
 
 // ---------- Hoy: premio diario y misiones ----------
+const STORE = ['shop', 'dress', 'machine', 'album']; // aquí suena la canción de la tienda
 const VOL = { home: 0.9, play: 0.85, over: 0.5, off: 0 }; // volumen de la música en cada pantalla
 let perfects = 0, todayBack = home, duelBack = home;
 function backOver() { mode = 'over'; $('total').textContent = fmtInt(data.coins); $('toShop').classList.toggle('hot', canBuy()); drawDone(); show('over'); }
@@ -487,7 +488,7 @@ function advance(dt) {
   }
   if (ending && (endT -= dt) <= 0) { ending = false; finish(); }
   if (world.trampIn !== undefined) { world.trampIn = Math.min(1, world.trampIn + dt * 1.4); const k = world.trampIn; world.tramp.root.scale.setScalar(k < 1 ? 1 - Math.cos(k * 7.8) * Math.exp(-k * 4.2) : 1); if (k >= 1) world.trampIn = undefined; }
-  setMusic(sim.stage.id, mode === 'play' && !lesson ? sim.u / sim.stage.goalU : 0, data.music ? VOL[mode] ?? 0.65 : 0);
+  setMusic(sim.stage.id, mode === 'play' && !lesson ? sim.u / sim.stage.goalU : 0, data.music ? VOL[mode] ?? 0.65 : 0, mode === 'play' || mode === 'over' ? '' : STORE.includes(mode) ? 'tienda' : 'menu');
   if (mode === 'map' || mode === 'off' || mode === 'album' || mode === 'today' || mode === 'duel' || mode === 'config') return;
   world.frame(sim, dt, clock, mode === 'over' ? 'play' : mode);
   if (mode === 'play') { hud(dt); if (sim.state === 'play') setWind(sim.stage.hasAir ? Math.min(0.07, Math.abs(sim.vy) / 700) * Math.exp(-sim.metres / 9000) : 0); }

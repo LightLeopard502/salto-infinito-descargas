@@ -1,6 +1,7 @@
 // Sonidos generados al momento, sin archivos.
 import { player } from './music.js';
-let band = null, tune = ['earth', 0, 0], ctx, master, wind, windGain, fx = true, shake = true;
+import { deck, track, rate } from './pistas.js';
+let band = null, disc = null, tune = ['earth', 0, 0, 'menu'], ctx, master, wind, windGain, fx = true, shake = true;
 export function unlock() {
   try {
     if (!ctx) {
@@ -10,7 +11,7 @@ export function unlock() {
       wind = ctx.createBufferSource(); wind.buffer = b; wind.loop = true;
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 340;
       windGain = ctx.createGain(); windGain.gain.value = 0; wind.connect(f).connect(windGain).connect(master); wind.start();
-      band = player(ctx, master); band.set(...tune); setInterval(() => { if (ctx.state === 'running' && (tune[2] > 0 || performance.now() < tail)) band.run(ctx.currentTime + 0.6); }, 150);
+      band = player(ctx, master); disc = deck(ctx, master); mix(); setInterval(() => { if (disc.busy(waiting)) return; if (waiting || disc.due) { waiting = null; mix(); } if (!real && ctx.state === 'running' && (tune[2] > 0 || performance.now() < tail)) band.run(ctx.currentTime + 0.6); }, 150);
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { ctx = null; }
@@ -18,10 +19,15 @@ export function unlock() {
 // Efectos y vibración, por separado de la música.
 export function setSound(effects, vibrate) { fx = effects; shake = vibrate; if (!fx) setWind(0); }
 // Música: sitio, altura (0-1) y volumen. Solo avisa al reproductor cuando algo cambia de verdad.
-let tail = 0;
-export function setMusic(place, h, vol) {
-  h = Math.round(h * 50) / 50; if (tune[0] === place && tune[1] === h && tune[2] === vol) return;
-  if (!vol && tune[2]) tail = performance.now() + 1500; tune = [place, h, vol]; band?.set(...tune);
+let tail = 0, real = false, waiting = null; // real: suena una canción; waiting: la que se está cargando
+function mix() {
+  if (!band) return; const [place, h, vol, scene] = tune, k = track(place, scene);
+  real = disc.set(k, scene === 'menu' ? track(place, '') : track(place, 'menu'), vol, h, rate(place, scene)); waiting = real && disc.busy(k) ? k : null; band.set(place, h, real ? 0 : vol);
+}
+export const playing = () => disc?.now; // para las pruebas
+export function setMusic(place, h, vol, scene = '') {
+  h = Math.round(h * 50) / 50; if (tune[0] === place && tune[1] === h && tune[2] === vol && tune[3] === scene) return;
+  if (!vol && tune[2]) tail = performance.now() + 1500; tune = [place, h, vol, scene]; mix();
 }
 // Con la app en segundo plano no suena nada.
 export function sleep(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(() => {}); }

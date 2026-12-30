@@ -2,7 +2,7 @@
 
 Salto Infinito para Android 7 o superior y, desde el navegador, para iPhone.
 
-Descarga (Android): https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito-0.12.apk
+Descarga (Android): https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito-0.13.apk
 
 Web (iPhone): https://lightleopard502.github.io/salto-infinito-descargas/ (en Safari: Compartir, Añadir a pantalla de inicio). Sale de la carpeta `docs/`.
 
