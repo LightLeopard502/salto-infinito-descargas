@@ -541,9 +541,8 @@ addEventListener('keydown', (e) => {
 });
 function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; pointers.clear(); setWind(0); show(p ? 'pause' : null); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); schedule(data); } else { if (mode === 'home') home(); if (mode === 'today') today(); if (refused && allowed()) window.permiso(true); } sleep(document.hidden); });
-// La música arranca al abrir el juego. En la web el navegador no deja que suene hasta el primer toque: se intenta en cada uno hasta que suene.
-const wakeUp = () => { if (!unlock()) return; for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.removeEventListener(k, wakeUp); };
-for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, wakeUp); unlock();
+// La música arranca al abrir el juego. El navegador no deja que suene hasta el primer toque, y el iPhone puede cortarla después: se intenta en cada toque.
+for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, unlock); unlock();
 addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); // en los campos hace falta para pegar
 addEventListener('resize', () => { world.resize(); if (paused) world.frame(sim, 0, clock, 'play'); });
 
@@ -591,7 +590,12 @@ window.atras = () => { if (mode === 'home' || mode === 'off') return false; if (
 
 sound(); tuneUi(); home(); 
 // La intro dura lo justo para verse entera, aunque el juego cargue antes
-setTimeout(() => { $('load').classList.add('go'); setTimeout(() => $('load').remove(), 660); }, Math.max(0, 1850 - performance.now()));
+const enter = () => { $('load').classList.add('go'); setTimeout(() => $('load').remove(), 660); };
+// En la web, si el navegador aún no deja sonar nada, la intro espera un toque: así se entra al menú con la música puesta
+setTimeout(() => {
+  if (!BUILD?.web || !data.music || unlock()) return enter();
+  $('load').classList.add('wait'); $('enter').hidden = false; $('enter').addEventListener('click', () => { unlock(); $('enter').disabled = true; enter(); }, { once: true });
+}, Math.max(0, 1850 - performance.now()));
 watch(BUILD, news);
 // Versión web: el enlace de un reto lo trae puesto, y en iPhone se explica cómo instalarla antes de empezar
 if (BUILD?.web) {

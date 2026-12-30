@@ -1,5 +1,5 @@
 // Para jugar sin conexión: siempre se intenta lo último de la red, y si no hay, vale lo guardado.
-const V = 'salto-16';
+const V = 'salto-17';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('salto-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
