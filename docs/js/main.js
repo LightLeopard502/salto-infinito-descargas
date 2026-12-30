@@ -15,7 +15,7 @@ import { feats, owed, cash, ofPlace } from './logros.js';
 import { encode, decode, cleanName, stamp } from './duel.js';
 import { online, tellAccepted, askAccepted } from './servidor.js';
 // Lo que se comparte lleva siempre la descarga y la web, también desde la versión de prueba
-const LINKS = BUILD ?? { apk: 'https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito.apk', site: 'https://lightleopard502.github.io/salto-infinito-descargas/' };
+const LINKS = BUILD ?? { apk: 'https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito.apk', site: 'https://salto-infinito-descargas.lightleopard502.workers.dev/' };
 
 const $ = (id) => document.getElementById(id), click = (id, f) => $(id).addEventListener('click', f);
 const data = load();
