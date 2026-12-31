@@ -11,7 +11,10 @@ export function encode(name, place, m) {
   return `${name}-${s}`;
 }
 // Detrás del código va un número al azar (JOSE-7K3QX2-M4T9ZB) que distingue cada reto: con él se sabe quién lo ha aceptado.
-export const stamp = (code) => `${code}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ABC[b % 32]).join('')}`;
+// Las tres primeras son siempre las mismas en cada partida (`who`): así dos amigos con el mismo nombre no se pisan.
+export const secret = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ABC[b % 32]).join(''); // ABC tiene 32 letras: todas salen igual
+export const stamp = (code, who = secret(3)) => `${code}-${who}${secret(3)}`;
+export const whoOf = (r) => r.code?.split('-')[2].slice(0, 3) ?? '';
 // Vale el código solo o el mensaje entero que lo trae.
 export function decode(text) {
   for (const [, name, s, id] of String(text).toUpperCase().normalize('NFC').matchAll(/([A-ZÑ0-9]{1,10})\s*-\s*([2-9A-HJ-NP-Z]{6})(?![A-ZÑ0-9])(?:-([2-9A-HJ-NP-Z]{6})(?![A-ZÑ0-9]))?/g)) {

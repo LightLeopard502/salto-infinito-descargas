@@ -3,7 +3,7 @@ import { STAGES, ORDER } from './config.js';
 // esta función por el almacenamiento nativo sin tocar el resto.
 const KEY = 'trampolin-v1';
 const zero = () => ({ tramp: 0, cold: 0, o2: 0 });
-const fresh = () => ({ v: 5, coins: 0, levels: Object.fromEntries(ORDER.map((k) => [k, zero()])), best: Object.fromEntries(ORDER.map((k) => [k, 0])), open: ['earth'], stage: 'earth', runs: 0, fx: true, vibrate: true, style: { who: 'base', hat: 'no', mark: 'no', c: [null, null, null] }, owned: [], learned: false, music: true, name: '', rivals: [], daily: null, notify: null, dyes: null, feats: [], sent: [], takers: [], duelPay: null, free: 0, given: [], finds: {}, done: [], tips: [], fails: {}, tests: false });
+const fresh = () => ({ v: 5, coins: 0, levels: Object.fromEntries(ORDER.map((k) => [k, zero()])), best: Object.fromEntries(ORDER.map((k) => [k, 0])), open: ['earth'], stage: 'earth', runs: 0, fx: true, vibrate: true, style: { who: 'base', hat: 'no', mark: 'no', c: [null, null, null] }, owned: [], learned: false, music: true, name: '', rivals: [], daily: null, notify: null, dyes: null, feats: [], sent: [], takers: [], duelPay: null, free: 0, given: [], finds: {}, done: [], tips: [], fails: {}, tests: false, kit: [], left: null, pid: '', backup: true, vault: '', kept: 0, told: false, stats: true, counted: [] });
 export function load() {
   const base = fresh();
   try {
@@ -40,6 +40,6 @@ const sum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 +
 export function pack(data) { const s = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data)))); return `SALTO.${s}.${sum(s)}`; }
 export function unpack(text) {
   const m = String(text).replace(/\s/g, '').match(/SALTO\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)/); if (!m || sum(m[1]) !== m[2]) return null;
-  try { const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)))); return d.v === 5 && Number.isFinite(d.coins) && Array.isArray(d.open) && d.open.includes(d.stage) && ORDER.includes(d.stage) && d.levels && d.best ? d : null; } catch { return null; }
+  try { const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)))); return d.v === 5 && Number.isFinite(d.coins) && Array.isArray(d.open) && d.open.includes(d.stage) && ORDER.includes(d.stage) && d.levels && d.best ? { ...d, left: null } : null; } catch { return null; }
 }
 export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* sin almacenamiento: se juega igual */ } }

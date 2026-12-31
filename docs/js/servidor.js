@@ -15,4 +15,8 @@ async function call(fn, body) {
 // null = no se ha podido preguntar; false = el servidor no lo admite
 export const tellAccepted = (code, name) => call('aceptar_reto', { p_reto: code, p_quien: name });
 export const tellBeaten = (code, name, mark) => call('superar_reto', { p_reto: code, p_quien: name, p_marca: mark });
+// Copia de la partida y recuento anónimo (servidor/copia.sql). Mientras no estén en el servidor devuelven null y no pasa nada.
+export const keep = (code, text, size) => call('guardar_partida', { p_codigo: code, p_datos: text, p_peso: size });
+export const fetchKept = (code) => call('leer_partida', { p_codigo: code });
+export const tally1 = (what) => call('contar', { p_que: what });
 export const askState = (codes) => call('estado_retos', { p_retos: codes });

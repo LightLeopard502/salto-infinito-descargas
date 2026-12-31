@@ -47,6 +47,9 @@ export const sfx = {
   coin() { const n = performance.now(); run = n - last < 500 ? Math.min(run + 1, 10) : 0; last = n; tone(780 * 1.06 ** run, 1170 * 1.06 ** run, 0.11, 'square', 0.07); },
   pack() { [520, 660, 880].forEach((f, i) => tone(f, f * 1.02, 0.14, 'triangle', 0.25, i * 0.07)); },
   hit() { tone(220, 60, 0.3, 'sawtooth', 0.35); },
+  push() { tone(300, 620, 0.12, 'triangle', 0.35); tone(520, 240, 0.16, 'triangle', 0.3, 0.09); }, // golpe elástico
+  brake() { tone(150, 45, 0.4, 'sawtooth', 0.38); tone(70, 38, 0.3, 'sine', 0.5); }, // golpe seco y grave
+  tear() { [0, 0.05, 0.1, 0.15].forEach((d, i) => tone(1500 - i * 260, 700 - i * 120, 0.06, 'square', 0.1, d)); tone(240, 90, 0.25, 'sawtooth', 0.25, 0.1); }, // rasgón
   buy() { [440, 554, 659, 880].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.28, i * 0.06)); },
   dead() { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.97, 0.26, 'triangle', 0.3, i * 0.15)); },
   win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.32, 'triangle', 0.3, i * 0.11)); },

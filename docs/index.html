@@ -59,6 +59,7 @@
   <button id="homeToday" class="slab dark" data-i="day">Hoy</button>
   <div id="update" role="alert" hidden><p><b>Hay una versión nueva</b>Instálala encima. No pierdes nada.</p><a id="getUpdate" class="slab go">Descargar</a><button id="later" aria-label="Ahora no">×</button></div>
   <div id="taken" role="status" hidden><p id="takenSay"></p><button id="takenOk" class="slab go">Vale</button><button id="takenNo" aria-label="Ahora no">×</button></div>
+  <div id="note" role="status" hidden><p id="noteSay"></p><button id="noteOk" class="slab go">Vale</button></div>
   <div id="install" hidden><p><b>Ponlo como una app</b>En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Hazlo antes de empezar: la partida de aquí no pasa a la app.</p><button id="installOk" class="slab go">Vale</button></div>
   <div class="foot tabs">
     <button id="homeShop" class="slab" data-i="tool">Taller</button>
@@ -77,6 +78,7 @@
     <p id="stat"><span id="itemWhat"></span><span id="itemVal"></span></p>
     <div id="levels" role="group" aria-label="Niveles"></div>
     <div class="do"><button id="buy" class="slab"></button><button id="shopPlay" class="slab dark">Saltar</button></div>
+    <button id="toLab" class="link" hidden></button>
     <button class="gift" id="gift">Prueba: +500 monedas</button>
   </div>
 </section>
@@ -141,23 +143,31 @@
   </div>
 </section>
 
+<section id="lab" class="page" hidden>
+  <div class="bar"><button id="labBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Inventos <span id="labN"></span></h2></div>
+  <div class="scroll"><p id="labSay" class="hint"></p><ul id="labList"></ul></div>
+</section>
+
 <section id="config" class="page" hidden>
   <div class="bar"><button id="configBack" class="cube" data-i="back" aria-label="Volver"></button><h2 id="configT">Ajustes</h2></div>
   <div class="scroll">
     <ul id="opts" class="opts"></ul>
     <div id="bell" class="opts" hidden><div><span>Avisos<small id="bellSay"></small></span><button id="bellGo" class="switch" role="switch" aria-label="Avisos"></button></div><button id="bellFix" class="link" hidden>Abrir los ajustes del móvil</button></div>
     <button id="again2" class="slab dark" data-i="again">Repetir el tutorial</button>
-    <h3>Copia de tu partida</h3><p class="hint">Si borras el juego o cambias de móvil, con ella no pierdes nada. Guárdala para ti: lleva tu partida entera.</p>
+    <h3>Copia de tu partida</h3><div class="opts"><div><span>Copia automática<small>En internet, cada vez que avanzas</small></span><button id="backupGo" class="switch" role="switch" aria-label="Copia automática"></button></div></div>
+    <div id="vault" hidden><b id="vaultCode"></b><small id="vaultWhen"></small></div>
+    <p class="hint">Con tu código recuperas la partida en otro móvil. Apúntalo y no lo compartas.</p>
     <div class="line"><button id="copyOut" class="slab">Guardar copia</button><button id="copyBack" class="slab dark">Recuperar</button></div>
-    <div id="copyIn" class="line" hidden><input id="copyText" placeholder="Pega la copia" aria-label="Copia de la partida" autocomplete="off" spellcheck="false"><button id="copyGo" class="slab go">Recuperar</button></div>
+    <div id="copyIn" class="line" hidden><input id="copyText" placeholder="Código o copia" aria-label="Copia de la partida" autocomplete="off" spellcheck="false"><button id="copyGo" class="slab go">Recuperar</button></div>
     <p id="copySay" role="status"></p>
+    <h3>Privacidad</h3><div class="opts"><div><span>Recuento anónimo<small>Suma uno al llegar a ciertos puntos, sin nombre ni datos tuyos</small></span><button id="statsGo" class="switch" role="switch" aria-label="Recuento anónimo"></button></div></div>
   </div>
 </section>
 
 <section id="over" hidden>
   <p id="cause" class="tape red"></p>
   <p id="reached"></p><p id="record" class="tape"></p>
-  <div id="route"><div id="rLine"><i id="rFill"></i><i id="rBest"></i><i id="rMe"></i></div><span id="rA"></span><span id="rB"></span></div>
+  <div id="route"><div id="rLine"><i id="rFill"></i><i id="rBest"></i><i id="rMe"></i></div><div id="rNames"></div></div>
   <p id="pieces"></p>
   <p id="next"></p>
   <p id="lost" hidden></p>
@@ -172,6 +182,7 @@
   <p class="tape red">Trampolín nuevo montado</p>
   <p id="arrG"></p>
   <p id="arrPieces"></p>
+  <button id="arrInv" hidden></button>
   <button id="arrFree" class="slab" data-i="caps" hidden>Tirada gratis</button>
   <div class="foot"><span class="money" data-i="coin"><b id="bonus"></b></span><button id="playMoon" class="slab go">A por Marte</button></div>
 </section>
