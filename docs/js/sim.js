@@ -16,25 +16,25 @@ const HAZARDS = {
     { from: 42e3, gap: 32, kinds: ['meteor'] },
     { from: 150e3, gap: 30, kinds: ['satellite', 'satellite', 'meteor'] },
   ],
-  station: [{ from: 0, gap: 38, kinds: ['junk', 'satellite'] }, { from: 3e6, gap: 34, kinds: ['junk', 'satellite', 'meteor'] }, { from: 40e6, gap: 32, kinds: ['meteor', 'junk'] }],
-  moon: [{ from: 0, gap: 36, kinds: ['meteor'] }, { from: 15e3, gap: 36, kinds: ['meteor', 'meteor', 'satellite'] }],
+  station: [{ from: 0, gap: 45, kinds: ['junk', 'satellite'] }, { from: 3e6, gap: 40, kinds: ['junk', 'satellite', 'meteor'] }, { from: 40e6, gap: 38, kinds: ['meteor', 'junk'] }],
+  moon: [{ from: 0, gap: 45, kinds: ['meteor'] }, { from: 15e3, gap: 45, kinds: ['meteor', 'meteor', 'satellite'] }],
   mars: [{ from: 0, gap: 38, kinds: ['drone', 'meteor'] }, { from: 20e3, gap: 34, kinds: ['meteor', 'satellite'] }, { from: 5e9, gap: 30, kinds: ['meteor'] }],
-  jupiter: [{ from: 0, gap: 38, kinds: ['storm', 'storm', 'probe'] }, { from: 100e3, gap: 34, kinds: ['meteor', 'satellite'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
-  europa: [{ from: 0, gap: 44, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 40, kinds: ['ice', 'satellite', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
+  jupiter: [{ from: 0, gap: 32, kinds: ['storm', 'storm', 'probe'] }, { from: 100e3, gap: 29, kinds: ['meteor', 'satellite'] }, { from: 2e9, gap: 26, kinds: ['meteor'] }],
+  europa: [{ from: 0, gap: 39, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 35, kinds: ['ice', 'satellite', 'meteor'] }, { from: 2e9, gap: 27, kinds: ['meteor'] }],
   saturn: [{ from: 0, gap: 38, kinds: ['storm', 'ice'] }, { from: 100e3, gap: 32, kinds: ['ice', 'ice', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor', 'ice'] }],
-  titan: [{ from: 0, gap: 38, kinds: ['drone', 'storm', 'probe'] }, { from: 600e3, gap: 34, kinds: ['ice', 'satellite'] }, { from: 2e9, gap: 31, kinds: ['meteor', 'ice'] }],
+  titan: [{ from: 0, gap: 33, kinds: ['drone', 'storm', 'probe'] }, { from: 600e3, gap: 30, kinds: ['ice', 'satellite'] }, { from: 2e9, gap: 27, kinds: ['meteor', 'ice'] }],
   uranus: [{ from: 0, gap: 37, kinds: ['ice', 'storm'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor'] }],
   titania: [{ from: 0, gap: 37, kinds: ['meteor', 'drone'] }, { from: 100e3, gap: 32, kinds: ['meteor', 'ice'] }],
   neptune: [{ from: 0, gap: 36, kinds: ['storm', 'storm', 'ice'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor', 'satellite'] }],
-  triton: [{ from: 0, gap: 36, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor', 'satellite'] }],
+  triton: [{ from: 0, gap: 41, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 37, kinds: ['ice', 'meteor', 'satellite'] }],
   proxima: [{ from: 0, gap: 38, kinds: ['flare', 'flare', 'probe'] }, { from: 2e9, gap: 34, kinds: ['flare', 'meteor'] }, { from: 1e12, gap: 31, kinds: ['meteor'] }],
-  b345: [{ from: 0, gap: 37, kinds: ['ray', 'ray', 'fly'] }, { from: 5e6, gap: 32, kinds: ['meteor', 'ray'] }, { from: 1e12, gap: 31, kinds: ['meteor', 'ufo'] }],
+  b345: [{ from: 0, gap: 33, kinds: ['ray', 'ray', 'fly'] }, { from: 5e6, gap: 29, kinds: ['meteor', 'ray'] }, { from: 1e12, gap: 28, kinds: ['meteor', 'ufo'] }],
   k72: [{ from: 0, gap: 37, kinds: ['fly', 'fly', 'ray'] }, { from: 5e6, gap: 32, kinds: ['meteor', 'fly'] }, { from: 1e12, gap: 31, kinds: ['meteor', 'ufo'] }],
   t908: [{ from: 0, gap: 37, kinds: ['jelly', 'jelly', 'ray'] }, { from: 5e6, gap: 32, kinds: ['ice', 'jelly'] }, { from: 1e12, gap: 31, kinds: ['ice', 'meteor', 'ufo'] }],
-  z1010: [{ from: 0, gap: 36, kinds: ['jelly', 'fly', 'ray'] }, { from: 5e6, gap: 31, kinds: ['meteor', 'jelly'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
-  v1: [{ from: 0, gap: 37, kinds: ['flare', 'probe', 'flare'] }, { from: 35e9, gap: 34, kinds: ['flare', 'meteor'] }, { from: 1e13, gap: 31, kinds: ['meteor', 'ufo'] }],
-  g212: [{ from: 0, gap: 36, kinds: ['shard', 'shard', 'ray'] }, { from: 5e6, gap: 31, kinds: ['shard', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
-  n640: [{ from: 0, gap: 36, kinds: ['rock', 'fly', 'rock'] }, { from: 5e6, gap: 31, kinds: ['rock', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  z1010: [{ from: 0, gap: 40, kinds: ['jelly', 'fly', 'ray'] }, { from: 5e6, gap: 34, kinds: ['meteor', 'jelly'] }, { from: 1e12, gap: 33, kinds: ['ufo', 'meteor'] }],
+  v1: [{ from: 0, gap: 44, kinds: ['flare', 'probe', 'flare'] }, { from: 35e9, gap: 41, kinds: ['flare', 'meteor'] }, { from: 1e13, gap: 37, kinds: ['meteor', 'ufo'] }],
+  g212: [{ from: 0, gap: 43, kinds: ['shard', 'shard', 'ray'] }, { from: 5e6, gap: 37, kinds: ['shard', 'meteor'] }, { from: 1e12, gap: 36, kinds: ['meteor', 'ufo'] }],
+  n640: [{ from: 0, gap: 41, kinds: ['rock', 'fly', 'rock'] }, { from: 5e6, gap: 36, kinds: ['rock', 'meteor'] }, { from: 1e12, gap: 34, kinds: ['meteor', 'ufo'] }],
   romano: [{ from: 0, gap: 36, kinds: ['bolt', 'bolt', 'probe'] }, { from: 30e9, gap: 33, kinds: ['bolt', 'meteor'] }, { from: 1e13, gap: 30, kinds: ['meteor', 'ufo'] }],
   r1500: [{ from: 0, gap: 36, kinds: ['gear', 'drone', 'gear'] }, { from: 5e6, gap: 31, kinds: ['gear', 'satellite'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
   q88: [{ from: 0, gap: 36, kinds: ['jelly', 'ray', 'fly'] }, { from: 5e6, gap: 31, kinds: ['jelly', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
@@ -50,7 +50,7 @@ const KIND = {
 // Tres maneras de estorbar: empujar a un lado, frenar en seco o rasgar el traje.
 const PUSH = ['bird', 'plane', 'storm', 'ray', 'fly', 'jelly', 'balloon'], TEAR = ['meteor', 'ice', 'shard', 'flare', 'bolt'];
 export const familyOf = (kind) => (PUSH.includes(kind) ? 'push' : TEAR.includes(kind) ? 'tear' : 'brake');
-const LOW = 0.25; // por debajo de esto, botar tiene premio si luego bajas a tiempo
+const LOW = 0.25; // por debajo de esto de aire o calor, aguantar tiene premio si luego bajas a tiempo
 
 export class Sim {
   constructor(levels, stageId = 'earth', rng = Math.random, help = 0, kit = []) {
@@ -119,8 +119,8 @@ export class Sim {
   untap() { if (this.phase === 'down' && this.tapErr > TAP.good) this.tapErr = null; }
 
   get top() { return (this.stage.cruise ?? CRUISE) * (1 + 0.04 * Math.min(12, this.zone)); } // velocidad de subida
-  // Monedas que quedan después de morir o de bajar. Cada bote con poco aire o calor suma un 10 %, que solo se cobra si no mueres.
-  get safe100() { return Math.round(this.coins * (1 + 0.1 * this.risk)); }
+  // Monedas que quedan después de morir o de bajar. Lo que gastas con el depósito casi vacío suma un tanto por ciento (`risk`), que solo se cobra si no mueres.
+  get safe100() { return Math.round(this.coins * (1 + this.risk / 100)); }
   get kept() { return this.state === 'dead' && this.cause !== 'down' ? Math.ceil(this.coins * this.keep) : this.safe100; }
   use(id) { if (!this.has(id) || this.used.has(id)) return false; this.used.add(id); this.emit('gadget', { id }); return true; } // los de una vez por partida
 
@@ -186,11 +186,13 @@ export class Sim {
 
     const m = this.metres;
     const a = airUse(this.stage, m), c = coldUse(this.stage, m) * (R.pulse ? 1 + R.pulse * Math.sin(this.time * 1.25) : 1);
-    const thrift = this.has('termo'); this.air -= a * dt / this.airTime * (thrift && this.air < LOW ? 0.6 : 1);
+    const thrift = this.has('termo'), was = Math.min(this.air, this.heat); this.air -= a * dt / this.airTime * (thrift && this.air < LOW ? 0.6 : 1);
     this.heat -= c * dt / this.coldTime * (thrift && this.heat < LOW ? 0.6 : 1);
     // Por encima de lo que aguanta el traje, se rompe: la barra entera se va en lo que se tarda en subir un trozo corto.
     const torn = this.u > this.hold && this.phase === 'up' && !this.lesson; if (torn) this.heat -= dt * (s.cruise ?? CRUISE) / (RIP * s.goalU);
     if (torn && !this.torn) this.emit('torn'); this.torn = torn;
+    // Cuanto más vacío, más deprisa crece: del 25 % al 5 % suma más de un 60 %
+    const now = Math.min(this.air, this.heat); if (now < LOW && now < was && !this.lesson && this.bounces) { const r = this.risk; this.risk = Math.min(100, r + (was - now) * (now < LOW / 2 ? 500 : 200)); if (Math.floor(this.risk / 10) > Math.floor(r / 10)) this.emit('risk', { n: Math.floor(this.risk / 10) * 10 }); }
     if ((this.air <= 0 || this.heat <= 0) && this.use('reserva')) { this.air = Math.max(0.25, this.air); this.heat = Math.max(0.25, this.heat); }
     if (this.air <= 0) return this.die('air');
     if (this.heat <= 0) return this.die(this.torn ? 'torn' : 'cold');
@@ -215,7 +217,6 @@ export class Sim {
       if (Math.abs(this.x - this.pad) > PAD) { if (!this.lesson && !this.use('cuerda')) return this.die('fall'); this.x = this.tx = (this.lesson ? 0 : this.pad) + Math.sign(this.x - this.pad) * 1.8; this.vx = 0; }
       this.phase = 'contact'; this.contact = 0;
       this.impact = Math.min(1, 0.35 + this.power / 200);
-      if (!this.lesson && this.risk < 5 && Math.min(this.air, this.heat) < LOW) { this.risk++; this.emit('risk', { n: this.risk }); }
       if (this.has('parche')) this.hold = Math.min(this.hold0, this.hold + WEAR * 0.6 * this.stage.goalU);
       // Cada bote recarga algo menos que el anterior: así ninguna partida es eterna.
       const refill = (this.stage.cruise ? Math.min(REFILL, 75 / this.airTime) : REFILL) * (REFILL_DECAY + 0.03 * this.help) ** this.bounces;

@@ -127,7 +127,7 @@ function goalUi(S) { const id = S.next ?? 'x2200', G = $('goal'); $('goalName').
 const topped = (id) => Object.values(data.levels[id]).every((l) => l === MAX_LEVEL); // con todo comprado, desde el primer fallo el juego ayuda un poco
 function begin(stage) {
   mode = 'play'; paused = false; ending = false; acc = 0; mark = 0; endLesson();
-  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
+  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = sayT = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
   $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null); resume = 0; $('count').hidden = true; later = [];
   if (!data.runs) taught = false; const R = RULES[stage]; if (R) tip(`rule:${stage}`, `${R.name}. ${R.say}`);
 }
@@ -379,7 +379,7 @@ async function backup(now = false) {
 // Una vez, ya con algo que perder: enseña el código para apuntarlo
 function safeNote() { if (mode !== 'home' || data.told || !data.kept || data.open.length < 2 || !$('note').hidden || ['update', 'install', 'taken'].some((k) => !$(k).hidden)) return; note(`<b>Tu partida ya tiene copia</b>Apunta este código por si cambias de móvil: <u>${nice(data.vault)}</u>`, () => { data.told = true; save(data); }); }
 let noted = null;
-function note(html, done) { noted = done; $('noteSay').innerHTML = html; $('note').hidden = false; $('home').classList.add('news'); }
+function note(html, done) { noted = done; $('noteSay').innerHTML = html; $('note').hidden = false; $('home').classList.add('news'); if (mode === 'home') logoRoom(); }
 const once = (what) => { if (!BUILD || !data.stats || !online() || data.counted.includes(what)) return; data.counted.push(what); save(data); tally1(what); };
 
 function finish() {
@@ -388,7 +388,7 @@ function finish() {
   $('cause').textContent = { torn: 'Traje roto', cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín', down: 'Has bajado', left: 'Lo has dejado' }[sim.cause]; $('cause').classList.toggle('red', sim.cause !== 'down');
   $('reached').textContent = fmt(m);
   $('record').textContent = record ? `¡Récord en ${S.place}!` : `Récord en ${S.place}: ${fmt(data.best[S.id])}`; $('record').classList.toggle('new', record);
-  $('won').textContent = `+${fmtInt(got)}`; const lost = sim.safe100 - got; $('lost').hidden = lost <= 0 && !(sim.risk && got > sim.coins); $('lost').classList.toggle('good', lost <= 0); $('lost').textContent = lost > 0 ? `Has perdido ${fmtInt(lost)}. Si bajas a tiempo, te las llevas todas` : `Incluye +${sim.risk * 10} % por botar al límite`; $('total').textContent = fmtInt(data.coins);
+  $('won').textContent = `+${fmtInt(got)}`; const lost = sim.safe100 - got; $('lost').hidden = lost <= 0 && !(sim.risk && got > sim.coins); $('lost').classList.toggle('good', lost <= 0); $('lost').textContent = lost > 0 ? `Has perdido ${fmtInt(lost)}. Si bajas a tiempo, te las llevas todas` : `Incluye +${Math.round(sim.risk)} % por aguantar al límite`; $('total').textContent = fmtInt(data.coins);
   const nextMark = LANDMARKS[S.id].find(([h]) => h > m);
   $('next').textContent = nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : S.next ? `Siguiente parada: ${S.goal}` : `Siguiente: X-${2200 + sim.zone}`;
   const tipText = why(S); if (tipText) $('next').textContent = tipText;
@@ -506,7 +506,7 @@ function taken() {
     $('takenOk').textContent = w && canBack(w) ? 'Revancha' : 'Vale'; $('takenNo').hidden = !(w && canBack(w));
   }
   if (on && $('taken').hidden && mode === 'home') sfx.pack();
-  $('taken').hidden = !on; $('home').classList.toggle('news', ['update', 'install', 'taken', 'note'].some((k) => !$(k).hidden));
+  $('taken').hidden = !on; $('home').classList.toggle('news', ['update', 'install', 'taken', 'note'].some((k) => !$(k).hidden)); if (mode === 'home') logoRoom();
 }
 const seenTaken = () => { const w = data.takers.find((t) => t.fresh && t.mark); if (w) delete w.fresh; else for (const t of data.takers) delete t.fresh; save(data); taken(); };
 click('takenOk', () => { const w = data.takers.find((t) => t.fresh && t.mark); if (w && canBack(w)) back(w); else seenTaken(); }); click('takenNo', seenTaken);
@@ -554,7 +554,7 @@ function hud(dt) {
   bestU ??= toUnits(S, data.best[S.id]);
   $('bestMark').style.transform = `translateY(-${Math.min(100, bestU / S.goalU * 100)}%)`; $('bestMark').hidden = !bestU; $('foe').hidden = !foe; if (foe) $('foe').style.transform = `translateY(-${Math.min(100, foe.u / S.goalU * 100)}%)`;
   for (const [i, el] of [...$('thingMarks').children].entries()) { el.hidden = !sim.things.some((p) => p.n === i); el.style.transform = `translateY(-${AT[i] * 100}%)`; }
-  $('drop').hidden = lesson ? lesson.step !== 'drop' : !(sim.state === 'play' && sim.u > canDrop()); if ($('drop').hidden) holdOff(); txt('dropN', lesson ? '' : `+${sim.safe100}`); if (lesson) for (const id of ['air', 'heat']) $(id).classList.toggle('on', lesson.step === 'bars' || lesson.step === 'drop');
+  $('drop').hidden = lesson ? lesson.step !== 'drop' : !(sim.state === 'play' && sim.u > canDrop()); if ($('drop').hidden) holdOff(); txt('dropN', lesson ? '' : `+${sim.safe100}`); $('drop').classList.toggle('hot', !lesson && Math.min(sim.air, sim.heat) < 0.25); if (lesson) for (const id of ['air', 'heat']) $(id).classList.toggle('on', lesson.step === 'bars' || lesson.step === 'drop');
   // Aro para acertar el momento del salto
   const eta = sim.eta(), ring = $('ring'), on = sim.state === 'play' && (eta < 0.95 || sim.phase === 'contact') && sim.tapErr === null;
   ring.hidden = !on;
@@ -590,7 +590,7 @@ function handle(e) {
   if (e.type === 'pack') { sfx.pack(); }
   if (e.type === 'hit') { const f = e.family; sfx[f](); buzz({ push: [25, 25, 25], brake: 120, tear: [50, 30, 90] }[f]); say({ push: '¡Empujón!', brake: '¡Frenazo!', tear: '¡Traje rasgado!' }[f], 'bad', 1.1); }
   if (e.type === 'gadget') { sfx.pack(); buzz(30); say(`¡${INVENTOS[e.id].name}!`, 'good', 1.3); }
-  if (e.type === 'risk') { sfx.coin(); say(`¡Al límite! +${e.n * 10} %`, 'gold', 1); tip('risk', 'Botar con poco aire o calor suma un 10 % de monedas, si luego bajas a tiempo'); }
+  if (e.type === 'risk') { sfx.coin(); say(`¡Al límite! +${e.n}\u00a0%`, 'gold', 1); tip('risk', 'Con poco aire o calor, el premio de Bajar crece cada segundo. Si mueres, lo pierdes'); }
   if (e.type === 'thing') { found(e.n); tip('thing', 'Cada sitio tiene 3 piezas suyas. Con las 3, premio y tirada gratis'); }
   if (e.type === 'apex' && sim.hoopN && sim.apex >= 60) tip('ring', 'Cae por los aros y clava el bote: subes mucho más');
   if (e.type === 'ring') { sfx.ring(e.i); buzz(12); if (sim.rings >= 3 && data.runs > 1) say(`¡${Math.round(sim.rings)} aros!`, 'gold', 0.7); }

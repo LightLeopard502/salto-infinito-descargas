@@ -199,3 +199,6 @@ a.slab{text-decoration:none;font-family:Bungee,Impact,sans-serif;text-transform:
 #rLine{background:linear-gradient(90deg,#46536b 0 calc(100% - 4px),#0000 0) 0/25% 100%}#rNames{display:grid;grid-template-columns:repeat(4,1fr);width:100%;font-size:15px;line-height:1.1;color:#8f9ab0;text-align:center}#rNames .past{color:#dfe5f0}#rNames .on{color:var(--gold);font-weight:700}
 #lost.good{color:#c6e26a}#warns .push{background:#2f7fb5}#warns .brake{background:#56627a}#warns .tear{background:var(--red)}#foes em{font-style:normal;color:#93a0b8}
 #home #note .slab{flex:none;min-height:48px;padding:0 14px;font:15px Bungee}
+#drop.hot{outline:3px solid var(--gold)}#drop.hot b{animation:point .4s steps(2) infinite alternate}
+#home.news #play span{visibility:hidden}@media(max-height:620px){#home.news #homeMachine,#home.news #homeToday{top:38%}}#shop .bar .money{background:var(--ink);padding:4px 10px}
+#noteSay u{max-width:130px}
