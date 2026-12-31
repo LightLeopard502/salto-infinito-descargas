@@ -108,7 +108,7 @@ function home() {
   if (performance.now() - asked > 60000) sync();
   mode = 'home'; ending = false; clearFx(); demo(); world.camY = 2.6; world.home = 1; show('home'); setWind(0);
   $('best').textContent = data.best[data.stage] ? `Récord ${fmt(data.best[data.stage])}` : `${STAGES[data.stage].goalName.replace(' negro', '')} a ${fmt(STAGES[data.stage].metres)}`;
-  places(); $('homeMachine').classList.toggle('hot', (data.coins >= PRICE && pool().length > 0) || owed(data).length > 0);
+  places(); $('homeMachine').classList.toggle('hot', canPull() || owed(data).length > 0);
   roll(data); schedule(data); $('homeToday').classList.toggle('hot', pending(data.daily)); $('homeCoins').textContent = fmtInt(data.coins);
 }
 function start() {
@@ -240,6 +240,8 @@ $('stops').addEventListener('click', (e) => { const g = e.target.closest('[data-
 // Solo salen skins de sitios abiertos y nunca se repite una que ya tengas.
 const pool = () => SKINS.filter((id) => data.open.includes(WHO[id].place) && !data.owned.includes(`who:${id}`));
 const mine = () => SKINS.filter((id) => data.owned.includes(`who:${id}`)).length;
+// Llegar a un sitio por primera vez regala una tirada (`free`); `given` recuerda cuáles la han dado ya.
+const canPull = () => pool().length > 0 && (data.free > 0 || data.coins >= PRICE), freeText = () => (data.free > 1 ? `Gratis ×${data.free}` : 'Tirada gratis');
 let won = null, machineBack = home;
 function machine(back) {
   if (back) machineBack = back; if (mode !== 'machine') demo();
@@ -249,25 +251,25 @@ function drawMachine() {
   const n = pool().length, all = mine() === SKINS.length, busy = !!world.machine?.busy, next = ORDER.find((k) => !data.open.includes(k));
   $('machineCoins').textContent = fmtInt(data.coins); $('pullBox').hidden = busy || !!won; $('prize').hidden = busy || !won; $('skipPull').hidden = !busy; $('machineBack').hidden = busy;
   $('left').textContent = all ? '¡Colección completa! Ya no queda ninguna.' : n ? `${n === 1 ? 'Queda 1 skin' : `Quedan ${n} skins`} por sacar en tus sitios` : `Las tienes todas hasta aquí. Llega a ${STAGES[next].place} para que salgan más.`;
-  $('pull').disabled = !n || data.coins < PRICE; $('pull').innerHTML = !n ? 'Vacía' : data.coins >= PRICE ? `Tirar ${icon('coin')}${PRICE}` : `Faltan ${icon('coin')}${fmtInt(PRICE - data.coins)}`;
+  $('pull').disabled = !canPull(); $('pull').innerHTML = !n ? 'Vacía' : data.free ? freeText() : data.coins >= PRICE ? `Tirar ${icon('coin')}${PRICE}` : `Faltan ${icon('coin')}${fmtInt(PRICE - data.coins)}`;
   $('toAlbum').innerHTML = `${icon('book')}${mine()}/${SKINS.length}`; const due = owed(data), sum = due.reduce((n, f) => n + f.pay, 0); $('toAlbum').classList.toggle('hot', due.length > 0);
   if (won) {
     const S = WHO[won], r = RARITY[S.rar], on = data.style.who === won; $('prizeRar').textContent = r.name; $('prizeRar').style.setProperty('--rar', r.color); $('prizeName').textContent = S.name; const set = feats(data).find((f) => f.place === S.place), of = ofPlace(S.place); $('prizeFrom').textContent = `${of[0].toUpperCase()}${of.slice(1)}: ${set.have} de ${set.need}`;
     $('prizeDone').hidden = !due.length; $('prizeDone').innerHTML = `${due.length > 1 ? 'Logros conseguidos' : due[0]?.place ? '¡Colección completa!' : 'Logro conseguido'} ${icon('coin')}+${fmtInt(sum)}`;
-    $('prizeWear').disabled = on; $('prizeWear').textContent = on ? 'Puesta' : 'Ponérsela'; const can = pool().length && data.coins >= PRICE; $('prizeMore').innerHTML = can ? `Otra ${icon('coin')}${PRICE}` : 'Seguir';
+    $('prizeWear').disabled = on; $('prizeWear').textContent = on ? 'Puesta' : 'Ponérsela'; $('prizeMore').innerHTML = canPull() ? data.free ? 'Otra gratis' : `Otra ${icon('coin')}${PRICE}` : 'Seguir';
   }
 }
 function pull() {
-  const ids = pool(); if (mode !== 'machine' || world.machine.busy || !ids.length || data.coins < PRICE) return; unlock();
-  const id = draw(ids), S = WHO[id]; data.coins -= PRICE; data.owned.push(`who:${id}`); save(data); // se guarda antes de la animación: cerrar la app no pierde el premio
+  const ids = pool(); if (mode !== 'machine' || world.machine.busy || !canPull()) return; unlock();
+  const id = draw(ids), S = WHO[id]; if (data.free > 0) data.free--; else data.coins -= PRICE; data.owned.push(`who:${id}`); save(data); // se guarda antes de la animación: cerrar la app no pierde el premio
   won = id; world.machine.play(RARITY[S.rar].color, S.rar, (e) => {
     if (e === 'pull') { sfx.hit(); buzz(30); } if (e === 'drop') sfx.coin(); if (e.startsWith('hop')) { sfx.launch(e === 'hop2' ? 'perfect' : 'good'); buzz(20); }
     if (e === 'open') { world.prize(id); if (S.rar > 1) { sfx.win(); buzz([40, 60, 120]); } else { sfx.buy(); buzz(50); } } if (e === 'end') drawMachine();
   }); drawMachine();
 }
 const wearSkin = wearWho;
-click('homeMachine', () => machine(home)); click('machineBack', () => machineBack()); click('pull', pull); click('skipPull', () => world.machine.skip());
-click('prizeWear', () => { wearSkin(won); sfx.pack(); drawMachine(); }); click('prizeMore', () => { if (pool().length && data.coins >= PRICE) { world.machine.clear(); won = null; pull(); } else machine(); });
+click('homeMachine', () => machine(home)); click('arrFree', () => machine(home)); click('machineBack', () => machineBack()); click('pull', pull); click('skipPull', () => world.machine.skip());
+click('prizeWear', () => { wearSkin(won); sfx.pack(); drawMachine(); }); click('prizeMore', () => { if (canPull()) { world.machine.clear(); won = null; pull(); } else machine(); });
 click('toAlbum', album); click('prizeDone', album); click('albumBack', () => machine());
 
 let pageT = 0;
@@ -312,7 +314,7 @@ function finish() {
 function arrived() {
   const to = sim.stage.next, first = !data.open.includes(to), prize = first ? 100 : 20; let beat = null;
   data.coins += sim.coins + prize; data.runs++; data.best[sim.stage.id] = sim.stage.metres; beat = duels(sim.stage.id); tally();
-  if (first) data.open = ORDER.filter((k) => k === to || data.open.includes(k)); data.stage = to; save(data); sync();
+  if (first) data.open = ORDER.filter((k) => k === to || data.open.includes(k)); data.stage = to; const gift = first && !data.given.includes(to); if (gift) { data.given.push(to); data.free++; } $('arrFree').hidden = !gift; save(data); sync();
   $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}${beat ? `\n¡Has superado a ${beat.names}!` : ''}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
   $('flash').className = 'go'; sfx.win(); buzz([40, 60, 120]); setWind(0);
   setTimeout(() => { mode = 'arrived'; clearFx(); demo(); world.camY = 2.6; world.home = 1; world.trampIn = 0; $('bonus').textContent = `+${fmtInt(prize + (beat?.pay ?? 0))}`; show('arrived'); }, 450);

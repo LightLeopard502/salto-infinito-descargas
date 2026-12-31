@@ -163,6 +163,7 @@ a.slab{text-decoration:none;font-family:Bungee,Impact,sans-serif;text-transform:
 #away{font-size:17px;color:#b9c2d3;margin:0 0 10px}#next{text-align:center;font-size:19px}#haul{display:flex;align-items:center;gap:16px;margin-top:20px}#haul small{font-size:18px;color:#b9c2d3}
 #over .foot,#arrived .foot{max-width:430px;margin:auto}.foot .go{flex:1;font-size:clamp(17px,5.5vw,24px);min-height:66px;padding:0 10px}
 #toShop.hot::after{content:"";position:absolute;width:16px;height:16px;background:var(--red);border:3px solid var(--ink);translate:26px -26px}
+#arrFree{--f:var(--red);--s:var(--redD);color:#fff;margin-top:10px;min-height:60px;padding:0 20px;font-size:20px;flex:none}#arrFree .px{width:30px;height:30px}
 #arrG{margin:0;white-space:pre-line;padding:6px 14px;max-width:300px;background:var(--ink);color:var(--bone);font-size:18px;text-align:center}#arrived{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:calc(12vh + var(--t))}
 #pause{display:grid;place-content:center;justify-items:center;gap:26px;background:#1c2433b8}#pause .slab{min-width:210px}
 @media(max-width:350px){#racks button{font-size:15px}#best{font-size:14px;padding:7px 12px 6px}}
