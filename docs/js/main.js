@@ -70,6 +70,8 @@ function places() {
   const i = data.open.indexOf(data.stage);
   for (const el of document.querySelectorAll('.from')) { el.hidden = data.open.length < 2; el.innerHTML = `<button data-go="-1" aria-label="Sitio anterior" ${i < 1 ? 'disabled' : ''}>◂</button><button class="name" data-stage="${data.stage}">${STAGES[data.stage].name}</button><button data-go="1" aria-label="Sitio siguiente" ${i >= data.open.length - 1 ? 'disabled' : ''}>▸</button>`; }
 }
+// Hueco que queda para el título entre los botones de arriba y los de en medio
+function logoRoom() { const box = (e) => e.getBoundingClientRect(), f = document.querySelector('#home .from'); world.logoRoom = [Math.max(box($('homeConfig')).bottom, f.hidden ? 0 : box(f).bottom) + 14, box($('homeMachine')).top - 12]; }
 function goTo(id) { data.stage = id; save(data); if (mode === 'shop') shop(); else home(); }
 
 // ---------- Ruta: todos los sitios en orden, cada uno con su récord ----------
@@ -109,7 +111,7 @@ function home() {
   if (performance.now() - asked > 60000) sync();
   mode = 'home'; ending = false; clearFx(); demo(); world.camY = 2.6; world.home = 1; show('home'); setWind(0);
   $('best').textContent = data.best[data.stage] ? `Récord ${fmt(data.best[data.stage])}` : `${STAGES[data.stage].goalName.replace(' negro', '')} a ${fmt(STAGES[data.stage].metres)}`;
-  places(); $('homeMachine').classList.toggle('hot', canPull() || owed(data).length > 0);
+  places(); logoRoom(); $('homeMachine').classList.toggle('hot', canPull() || owed(data).length > 0);
   roll(data); schedule(data); $('homeToday').classList.toggle('hot', pending(data.daily)); $('homeCoins').textContent = fmtInt(data.coins);
 }
 function start() {
@@ -588,7 +590,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 // La música arranca al abrir el juego. El navegador no deja que suene hasta el primer toque, y el iPhone puede cortarla después: se intenta en cada toque.
 for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, unlock); unlock();
 addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); // en los campos hace falta para pegar
-addEventListener('resize', () => { world.resize(); if (paused) world.frame(sim, 0, clock, 'play'); });
+addEventListener('resize', () => { world.resize(); if (mode === 'home') logoRoom(); if (paused) world.frame(sim, 0, clock, 'play'); });
 
 click('play', start); click('again', start); click('playMoon', start);
 click('homeShop', () => shop(home)); click('toShop', () => shop(backOver));

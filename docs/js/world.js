@@ -221,6 +221,15 @@ export class World {
     if (e.type === 'dead') { const cold = e.cause === 'cold' || e.cause === 'torn'; this.kid.mood(cold ? sim.stage.hot ? 'burn' : 'cold' : e.cause); if (cold && sim.stage.hot) this.burst(sim.x, y + 1, '#3a2a26', 18, 5, 0.2); this.deadT = 0; this.flip = null; this.deadV = sim.vy; this.deadY = sim.u; if (e.cause === 'fall') { this.shake = 0.7; this.burst(sim.x, 0.4, sim.stage.hasAir ? '#7ed058' : this.stage === 'station' ? '#a1a7b3' : this.stage === 'moon' ? '#d8d5e2' : SCENE[this.stage].fog, 22, 6, 0.16); } }
   }
 
+  // Título de la portada: cabe siempre en el hueco libre (`room`, en px: de los botones de arriba a los de en medio), sea como sea la pantalla
+  setLogo() {
+    const L = this.logo; if (!this.logoBox) { L.position.y = 0; L.scale.setScalar(1); L.updateMatrixWorld(true); this.logoBox = new THREE.Box3().setFromObject(L); }
+    const { min, max } = this.logoBox, [top, bottom] = this.logoRoom ?? [120, innerHeight * 0.45], px = (y) => (1 - (this.lv ??= new THREE.Vector3()).set(0, y, max.z).project(this.cam).y) / 2 * innerHeight; this.cam.updateMatrixWorld();
+    const at = this.logoAt ?? 9, unit = (px(at - 1) - px(at + 1)) / 2, y0 = px(at) + unit * at, size = Math.min(1, (bottom - top) / ((max.y - min.y) * unit)), free = bottom - top - (max.y - min.y) * unit * size;
+    L.scale.setScalar(size); L.position.y = (y0 - top - Math.min(free / 2, 26)) / unit - max.y * size;
+    this.logoAt = L.position.y + max.y * size; L.position.y += (1 - this.home) * 16;
+  }
+
   drawObjects(sim, t) {
     for (const k in this.pools) this.pools[k].n = 0;
     if (sim) for (const o of sim.objs) {
@@ -278,7 +287,7 @@ export class World {
 
     // --- Cámara: siempre mira al frente; solo acompaña en vertical
     this.home = lerp(this.home, mode === 'play' ? 0 : 1, 1 - Math.exp(-dt * 5));
-    this.logo.visible = this.home > 0.05 && mode === 'home'; this.logo.position.y = 8.6 + (1 - this.home) * 16;
+    this.logo.visible = this.home > 0.05 && mode === 'home'; if (this.logo.visible) this.setLogo();
     const V = this.view, floor = lerp(V * 0.3, 2.6, this.home);
     let aim = py + (sim.phase === 'down' && !dead ? lerp(V * 0.2, -V * 0.08, ramp(-vy, 4, 25)) : V * 0.22);
     if (dead) aim = py + 1;
