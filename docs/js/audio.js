@@ -41,6 +41,8 @@ function tone(f0, f1, len, type = 'sine', vol = 0.3, delay = 0) {
 }
 let run = 0, last = 0;
 export const sfx = {
+  ring(i) { const f = 520 * 1.09 ** Math.min(10, i ?? 0); tone(f, f * 1.5, 0.12, 'triangle', 0.2); },
+  turbo() { tone(180, 900, 0.45, 'sawtooth', 0.12); tone(360, 1400, 0.35, 'triangle', 0.16, 0.05); },
   launch(q) { tone(q === 'perfect' ? 190 : 130, q === 'perfect' ? 620 : 300, 0.32, 'triangle', 0.5); tone(80, 45, 0.18, 'sine', 0.6); if (q === 'perfect') { tone(880, 880, 0.12, 'sine', 0.18, 0.05); tone(1320, 1320, 0.2, 'sine', 0.18, 0.13); } },
   coin() { const n = performance.now(); run = n - last < 500 ? Math.min(run + 1, 10) : 0; last = n; tone(780 * 1.06 ** run, 1170 * 1.06 ** run, 0.11, 'square', 0.07); },
   pack() { [520, 660, 880].forEach((f, i) => tone(f, f * 1.02, 0.14, 'triangle', 0.25, i * 0.07)); },

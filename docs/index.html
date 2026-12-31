@@ -45,7 +45,9 @@
   <button id="skip" hidden>Omitir tutorial</button>
   <div id="ring" hidden><i></i><i></i></div>
   <div id="back" class="tape" hidden>Vuelve a la lona</div>
-  <button id="drop" class="slab dark" hidden>Bajar</button>
+  <i id="hoop" aria-hidden="true" hidden></i>
+  <button id="drop" class="slab dark" hidden><i></i><span>Bajar</span><b id="dropN"></b></button>
+  <div id="count" hidden></div>
 </div>
 
 <section id="home">
@@ -140,11 +142,15 @@
 </section>
 
 <section id="config" class="page" hidden>
-  <div class="bar"><button id="configBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Ajustes</h2></div>
+  <div class="bar"><button id="configBack" class="cube" data-i="back" aria-label="Volver"></button><h2 id="configT">Ajustes</h2></div>
   <div class="scroll">
     <ul id="opts" class="opts"></ul>
     <div id="bell" class="opts" hidden><div><span>Avisos<small id="bellSay"></small></span><button id="bellGo" class="switch" role="switch" aria-label="Avisos"></button></div><button id="bellFix" class="link" hidden>Abrir los ajustes del móvil</button></div>
     <button id="again2" class="slab dark" data-i="again">Repetir el tutorial</button>
+    <h3>Copia de tu partida</h3><p class="hint">Si borras el juego o cambias de móvil, con ella no pierdes nada. Guárdala para ti: lleva tu partida entera.</p>
+    <div class="line"><button id="copyOut" class="slab">Guardar copia</button><button id="copyBack" class="slab dark">Recuperar</button></div>
+    <div id="copyIn" class="line" hidden><input id="copyText" placeholder="Pega la copia" aria-label="Copia de la partida" autocomplete="off" spellcheck="false"><button id="copyGo" class="slab go">Recuperar</button></div>
+    <p id="copySay" role="status"></p>
   </div>
 </section>
 
@@ -154,6 +160,7 @@
   <div id="route"><div id="rLine"><i id="rFill"></i><i id="rBest"></i><i id="rMe"></i></div><span id="rA"></span><span id="rB"></span></div>
   <p id="pieces"></p>
   <p id="next"></p>
+  <p id="lost" hidden></p>
   <button id="retar" class="link" hidden>Retar a un amigo con este récord</button>
   <button id="done" class="tape" hidden></button>
   <p id="haul"><span class="money" data-i="coin"><b id="won"></b></span><small>Llevas <b id="total"></b></small></p>

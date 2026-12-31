@@ -1,5 +1,5 @@
-// Simulación pura: sin gráficos ni DOM, para poder probarla sola (tools/bot.mjs).
-import { STAGES, UPGRADES, holdOf, RIP, WEAR, FIELD, PAD, CRUISE, FALL, CONTACT, TAP, toMetres, toUnits, gravityAt, pull, realSpeed, airUse, coldUse } from './config.js';
+// Simulación pura: sin gráficos ni DOM, para poder probarla sola (tools/mide.mjs).
+import { STAGES, UPGRADES, RULES, ZONE, KEEP, holdOf, RIP, WEAR, FIELD, PAD, CRUISE, FALL, CONTACT, TAP, toMetres, toUnits, gravityAt, pull, realSpeed, airUse, coldUse } from './config.js';
 
 export const STEP = 1 / 120;
 const BASE = 10, REFILL = 0.5, REFILL_DECAY = 0.6;
@@ -46,15 +46,17 @@ const KIND = {
 };
 
 export class Sim {
-  constructor(levels, stageId = 'earth', rng = Math.random) {
+  constructor(levels, stageId = 'earth', rng = Math.random, help = 0) {
     this.stage = STAGES[stageId];
     this.rng = rng;
+    this.rule = RULES[stageId] ?? {}; this.help = help; // ayuda si alguien se atasca con todo comprado: más recargas y menos obstáculos
+    this.pad = 0; this.rings = 0; this.turbo = 0; this.zone = 0; this.wind = 0;
     this.levels = levels;
     const up = UPGRADES[stageId];
     this.cap = up.tramp.values[levels.tramp];
     this.gain = 14 + this.cap * (this.stage.cruise ? 0.57 : 0.45); // unos cinco botes buenos para llegar al tope del trampolín
-    this.airTime = up.o2.values[levels.o2];
-    this.coldTime = up.cold.values[levels.cold];
+    this.airTime = up.o2.values[levels.o2] * (1 + 0.07 * help);
+    this.coldTime = up.cold.values[levels.cold] * (1 + 0.07 * help);
     this.hold = holdOf(stageId, levels.cold) * this.stage.goalU; // hasta dónde aguanta la presión el traje
     this.state = 'play';
     this.phase = 'down';
@@ -88,7 +90,7 @@ export class Sim {
     }
     return Math.max(0, t + (u < 0 ? -u / vy : 0));
   }
-  fallSpeed(vy, u, dt) { return Math.max(vy - gravityAt(this.stage, u) * dt, -Math.min(FALL, CRUISE + 0.6 * u)); }
+  fallSpeed(vy, u, dt) { return Math.max(vy - gravityAt(this.stage, u) * dt, -Math.min(this.rule.soft ?? FALL, CRUISE + 0.6 * u)); }
 
   tap() {
     if (this.state !== 'play' || this.tapErr !== null) return false;
@@ -100,6 +102,24 @@ export class Sim {
     }
     this.emit('tap', { err: this.tapErr });
     return true;
+  }
+
+  // Un toque «pronto» que enseguida se desliza era para moverse, no para botar.
+  untap() { if (this.phase === 'down' && this.tapErr > TAP.good) this.tapErr = null; }
+
+  get top() { return (this.stage.cruise ?? CRUISE) * (1 + 0.04 * Math.min(12, this.zone)); } // velocidad de subida
+  // Monedas que quedan después de morir o de bajar
+  get kept() { return this.state === 'dead' && this.cause !== 'down' ? Math.ceil(this.coins * KEEP) : this.coins; }
+
+  // Aros de la caída: uno cada segundo escaso, en zigzag y acabando sobre la lona
+  hoops() {
+    this.rings = 0; if (this.lesson || this.apex < 40) return; const R = this.rng;
+    let u = this.apex - 14, x = this.x, v = 20, n = 0; const list = [];
+    while (u > 26) {
+      v = Math.min(this.rule.soft ?? FALL, CRUISE + 0.6 * u, v + 60); x = Math.max(-3.4, Math.min(3.4, x + (R() < 0.5 ? -1 : 1) * (1.2 + R() * 1.7))); if (u < 60) x *= 0.6;
+      list.push({ t: 'ring', x, y: u, r: 0.95, i: n++ }); u -= v * 0.8 / (this.rule.many ?? 1);
+    }
+    this.objs.push(...list); this.hoopN = n;
   }
 
   // Terminar la partida cuando quieras, con lo que lleves.
@@ -123,7 +143,11 @@ export class Sim {
 
     // Inercia: para moverse de lado hay que acelerar y frenar. Con aire te apoyas
     // en él; en el vacío solo empujan los pequeños propulsores del traje.
-    const push = s.hasAir && this.u < 256 ? 95 : 65;
+    const R = this.rule, push = (s.hasAir && this.u < 256 ? 95 : 65) * (R.slip ?? 1);
+    if (R.slide) { const p = this.pad; this.pad = R.slide * Math.sin(this.time * 6.283 / R.per); if (this.phase === 'contact') { this.x += this.pad - p; this.tx += this.pad - p; } }
+    // El viento no sopla pegado a la lona, para que acertar al caer dependa de ti
+    this.wind = R.wind && !this.lesson && this.phase !== 'contact' ? R.wind * (R.gust ? Math.sin(this.time * 6.283 / R.gust) : 1) * Math.min(1, Math.max(0, (this.u - 25) / 40)) : 0;
+    if (this.wind) this.steer(this.wind * dt);
     const want = Math.max(-14, Math.min(14, (this.tx - this.x) * 9));
     this.ax = Math.max(-push, Math.min(push, (want - this.vx) * 16));
     this.vx += this.ax * dt;
@@ -137,9 +161,10 @@ export class Sim {
     if (this.phase === 'up') {
       // Solo frena la gravedad: la energía del salto decide la altura máxima.
       const g = gravityAt(s, this.u);
+      if (this.turbo > 0 && !this.brake) { this.turbo -= dt; this.vy = this.turbo > 0 ? this.top * 1.8 : this.top; }
       if (this.brake) this.vy -= Math.max(40, g) * dt;
       else if (this.vy ** 2 / 2 >= pull(s, this.apex) - pull(s, this.u)) this.vy -= g * dt;
-      if (this.vy <= 0) { this.phase = 'down'; this.vy = 0; this.brake = false; this.apex = this.u; this.emit('apex'); }
+      if (this.vy <= 0) { this.phase = 'down'; this.vy = 0; this.brake = false; this.apex = this.u; this.turbo = 0; this.hoops(); this.emit('apex'); }
     } else {
       this.vy = this.fallSpeed(this.vy, this.u, dt);
     }
@@ -147,7 +172,7 @@ export class Sim {
     if (this.u > this.maxU && this.bounces > 0) this.maxU = this.u;
 
     const m = this.metres;
-    const a = airUse(this.stage, m), c = coldUse(this.stage, m);
+    const a = airUse(this.stage, m), c = coldUse(this.stage, m) * (R.pulse ? 1 + R.pulse * Math.sin(this.time * 1.25) : 1);
     this.air -= a * dt / this.airTime;
     this.heat -= c * dt / this.coldTime;
     // Por encima de lo que aguanta el traje, se rompe: la barra entera se va en lo que se tarda en subir un trozo corto.
@@ -162,16 +187,22 @@ export class Sim {
       return this.emit('arrived');
     }
 
+    // Más allá del último sitio el salto ya no acaba: cada tramo es un sitio nuevo, con más obstáculos
+    if (!s.next && this.phase === 'up' && this.u >= s.goalU + this.zone * ZONE) {
+      if (!this.zone) { this.hold = this.apex = this.power = this.cap = Infinity; }
+      this.zone++; this.coins += 5; this.emit('zone', { n: this.zone });
+    }
+
     this.fill(this.u + 34);
     this.collide(dt);
 
     if (this.phase === 'down' && this.u <= 0) {
       this.u = 0;
-      if (Math.abs(this.x) > PAD) { if (!this.lesson) return this.die('fall'); this.x = this.tx = Math.sign(this.x) * 1.8; this.vx = 0; }
+      if (Math.abs(this.x - this.pad) > PAD) { if (!this.lesson) return this.die('fall'); this.x = this.tx = Math.sign(this.x) * 1.8; this.vx = 0; }
       this.phase = 'contact'; this.contact = 0;
       this.impact = Math.min(1, 0.35 + this.power / 200);
       // Cada bote recarga algo menos que el anterior: así ninguna partida es eterna.
-      const refill = (this.stage.cruise ? Math.min(REFILL, 75 / this.airTime) : REFILL) * REFILL_DECAY ** this.bounces;
+      const refill = (this.stage.cruise ? Math.min(REFILL, 75 / this.airTime) : REFILL) * (REFILL_DECAY + 0.03 * this.help) ** this.bounces;
       this.air = Math.min(1, this.air + refill);
       this.heat = Math.min(1, this.heat + refill);
       this.emit('touch');
@@ -185,13 +216,14 @@ export class Sim {
       q = e <= TAP.perfect ? 'perfect' : e <= TAP.good ? 'good' : 'early';
       next = this.power + this.gain * { perfect: 1, good: 0.6, early: 0.2 }[q];
     }
+    const rings = this.rings; next += this.gain * 0.12 * Math.min(8, rings); this.rings = 0; // los aros de la caída empujan el bote
     this.combo = q === 'perfect' ? this.combo + 1 : 0;
     this.power = this.apex = Math.min(this.cap, next);
-    this.vy = Math.min(this.stage.cruise ?? CRUISE, Math.sqrt(2 * pull(this.stage, this.apex)));
+    this.vy = Math.min(this.top, Math.sqrt(2 * pull(this.stage, this.apex)));
     this.phase = 'up'; this.tapErr = null; this.brake = false;
     this.bounces++;
     this.resetSky();
-    this.emit('launch', { q, combo: this.combo, capped: next >= this.cap });
+    this.emit('launch', { q, rings, combo: this.combo, capped: next >= this.cap });
   }
 
   die(cause) {
@@ -207,7 +239,7 @@ export class Sim {
     this.coinY = Math.max(9, low) + this.rng() * 12;
     this.hazY = 24 + this.rng() * 16;
     this.packY = toUnits(this.stage, this.stage.hasAir ? 9e3 : 200) + this.rng() * 30;
-    this.lane = 0;
+    this.lane = 0; this.turboY = 45 + this.rng() * 25;
     for (const { n, u } of this.things) this.objs.push({ t: 'thing', n, x: (this.rng() < 0.5 ? -1 : 1) * (1.6 + this.rng() * 2), y: u, r: 0.9 });
   }
 
@@ -232,26 +264,32 @@ export class Sim {
       const t = z.kinds[Math.floor(R() * z.kinds.length)], k = KIND[t];
       const dir = R() < 0.5 ? -1 : 1;
       this.objs.push({ t, x: (R() * 2 - 1) * 3.8, y: y + (k.vy ? 6 : 0), r: k.r, vx: dir * k.v * (0.8 + R() * 0.4), vy: k.vy || 0, wrap: k.wrap, bad: true, seed: R(), burn: s.hasAir && m < 130e3 });
-      this.hazY += z.gap * (s.cruise ? s.goalU / 500 : 1) * (0.75 + R() * 0.5); // viaje más largo y rápido: obstáculos más separados
+      this.hazY += z.gap * (s.cruise ? s.goalU / 500 : 1) * (0.75 + R() * 0.5) * (1.15 + 0.2 * this.help) * Math.max(0.45, 0.93 ** this.zone); // viaje más largo y rápido: obstáculos más separados
+    }
+    while (this.turboY < top) {
+      if (this.turboY < this.apex - 40) this.objs.push({ t: 'turbo', x: (R() * 2 - 1) * 3.3, y: this.turboY, r: 0.8 }); // cerca del final del salto no serviría
+      this.turboY += (85 + R() * 45) * (s.cruise ? s.goalU / 600 : 1) / (this.rule.turbo ?? 1);
     }
     while (this.packY < top) {
       this.objs.push({ t: R() < 0.55 ? 'air' : 'heat', x: (R() * 2 - 1) * 3.5, y: this.packY, r: 0.85 });
-      this.packY += 95 + R() * 30;
+      this.packY += (95 + R() * 30) / (1 + 0.15 * this.help) * (1 + 0.09 * this.zone);
     }
   }
 
   collide(dt) {
-    const cy = this.u + 0.9;
+    const cy = this.u + 0.9, pull = this.rule.magnet;
     for (const o of this.objs) {
       if (o.gone) continue;
       const dy = o.y - cy;
       if (dy > 26 || dy < -26) continue;
+      if (pull && !o.bad && o.t !== 'ring' && Math.abs(dy) < 6 && Math.abs(o.x - this.x) < pull) o.x += (this.x - o.x) * Math.min(1, dt * 7);
       if (o.vx) {
         o.x += o.vx * dt; o.y += o.vy * dt;
         const lim = o.wrap ?? FIELD;
         if (o.wrap) { if (Math.abs(o.x) > lim) o.x = -Math.sign(o.vx) * lim; }
         else if (Math.abs(o.x) > lim) { o.x = Math.sign(o.x) * lim; o.vx = -Math.sign(o.x) * Math.abs(o.vx); }
       }
+      if (o.t === 'ring' && this.phase !== 'down') continue;
       const dx = o.x - this.x, reach = o.bad ? o.r + 0.42 : o.r + 0.75;
       if (dx * dx + dy * dy > reach * reach) continue;
       if (o.bad) {
@@ -266,6 +304,8 @@ export class Sim {
       } else {
         o.gone = true;
         if (o.t === 'thing') { this.things = this.things.filter((p) => p.n !== o.n); this.emit('thing', { n: o.n, x: o.x, y: o.y }); }
+        else if (o.t === 'ring') { this.rings += this.rule.ring ?? 1; this.coins++; this.emit('ring', { n: this.rings, i: o.i, x: o.x, y: o.y }); }
+        else if (o.t === 'turbo') { if (this.phase === 'up') { this.turbo = 1.5; this.emit('turbo', { x: o.x, y: o.y }); } }
         else if (o.t === 'coin') { this.coins++; this.emit('coin', { x: o.x, y: o.y }); }
         else {
           if (o.t === 'air') this.air = Math.min(1, this.air + this.boost(this.airTime));

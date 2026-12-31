@@ -1,7 +1,9 @@
 // Lo de cada día: el premio y las tres misiones. Sin DOM, para poder probarlo solo.
 // El premio avanza cada día que se entra; faltar un día no hace perder nada.
 export const PRIZES = [30, 40, 50, 60, 80, 100, 200]; // el séptimo paga una tirada de la máquina
-export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// Hora de verdad: la da el servidor si hay conexión (main.js); sin ella vale la del móvil.
+export const time = { off: 0, sure: false };
+export const dayOf = (d = new Date(Date.now() + time.off)) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // Una misión fácil, una media y una difícil. `run`: cuenta lo mejor de una sola partida, no la suma del día.
 export const TASKS = {
@@ -22,7 +24,8 @@ function dice(text) { // siempre lo mismo para el mismo día
 }
 // Prepara el día de hoy en `data.daily`. Si el reloj del móvil va hacia atrás, se queda como estaba.
 export function roll(data, today = dayOf()) {
-  const d = data.daily; if (d && d.day >= today) return d;
+  const d = data.daily; if (d && time.sure && d.day > today) { d.day = today; if (d.got > today) d.got = today; } // el reloj estuvo adelantado: hoy ya cuenta como cobrado, y mañana sigue
+  if (d && d.day >= today) return d;
   if (d) for (const m of d.list) if (ready(m)) data.coins += m.pay; // lo que quedó sin recoger no se pierde
   const r = dice(today);
   return data.daily = { day: today, got: d?.got ?? '', n: d?.n ?? 0, list: TIERS.map(([pay, kinds]) => {

@@ -8,7 +8,7 @@ import { makeMachine } from './machine.js';
 import { WHO } from './looks.js';
 import { THINGS } from './objetos.js';
 import { LOOK, seasonOf, dressYard, makeKeepsake, makeGarland } from './seasons.js';
-import { CONTACT, FIELD, FLYBY, GALAXIES, ORDER, STAGES } from './config.js';
+import { CONTACT, FIELD, FLYBY, GALAXIES, ORDER, STAGES, ZONE } from './config.js';
 
 const SKY = { ...BASE_SKY, ...ALIEN_SKY, ...FAR_SKY };
 const TOP = 1; // altura de la lona sobre el suelo
@@ -203,6 +203,9 @@ export class World {
   on(e, sim) {
     const y = sim.u + TOP;
     if (e.type === 'coin') this.burst(e.x, e.y + TOP, '#ffd84a', 6, 4);
+    if (e.type === 'ring') this.burst(e.x, e.y + TOP, '#ff7ab8', 12, 7, 0.16);
+    if (e.type === 'turbo') { this.burst(e.x, e.y + TOP, '#a8f03a', 18, 8, 0.18); this.shake = 0.25; }
+    if (e.type === 'zone') { this.shake = 0.5; const L = ORDER.filter((k) => this.tex[k]); this.sky.uniforms.tC.value = this.tex[L[(e.n * 7) % L.length]]; }
     if (e.type === 'thing') this.burst(e.x, e.y + TOP, THINGS[sim.stage.id].glow, 26, 8, 0.2);
     if (e.type === 'pack') this.burst(e.x, e.y + TOP, e.kind === 'air' ? '#7be3ff' : sim.stage.hot ? '#ffffff' : '#ff8a6a', 14, 6, 0.16);
     if (e.type === 'hit') { this.burst(e.x, e.y + TOP, '#ffffff', 16, 8, 0.18); this.shake = 0.5; this.spinV = (sim.x > e.x ? -1 : 1) * 7; this.kid.mood('ouch'); }
@@ -239,13 +242,14 @@ export class World {
     // --- Lona: baja como un muelle mientras te apoyas y luego vibra
     if (sim.phase === 'contact' && !dead) { this.sag = Math.sin(contact * Math.PI) * 0.85 * (sim.impact || 0.5); this.sagV = -6 * (sim.impact || 0.5); }
     else { this.sagV += (-this.sag * 420 - this.sagV * 9) * dt; this.sag += this.sagV * dt; }
-    this.tramp.sag(this.sag, sim.phase === 'contact' ? x : 0);
+    this.tramp.sag(this.sag, sim.phase === 'contact' ? x - sim.pad : 0);
+    this.tramp.root.position.x = this.home > 0.5 && mode !== 'play' ? 0 : sim.pad;
     let py = u + TOP - (sim.phase === 'contact' ? this.sag : 0);
 
     // --- Personaje
     if (dead) {
       this.deadT += dt;
-      if (sim.cause === 'down') { this.deadV = Math.max(-26, this.deadV - 60 * dt); this.deadY = Math.max(0, this.deadY + this.deadV * dt); py = this.deadY + TOP; this.spin = lerp(this.spin, 0, Math.min(1, dt * 8)); }
+      if (sim.cause === 'down' || sim.cause === 'left') { this.deadV = Math.max(-26, this.deadV - 60 * dt); this.deadY = Math.max(0, this.deadY + this.deadV * dt); py = this.deadY + TOP; this.spin = lerp(this.spin, 0, Math.min(1, dt * 8)); }
       else if (sim.cause === 'fall') { py = 0.42; this.spin = lerp(this.spin, Math.sign(x) * -1.5, Math.min(1, dt * 14)); }
       else { this.deadV = Math.max(-14, this.deadV - 14 * dt); this.deadY = Math.max(-TOP + 1, this.deadY + this.deadV * dt); py = this.deadY + TOP; this.spin += dt * 1.1; }
     } else if (this.flip) {
@@ -262,7 +266,7 @@ export class World {
     let arm = up * 2.9 + down * 2.2 + float * (1.3 + sw * 0.25), leg = up * 0.08 + down * 0.35 + float * 0.3;
     if (down > 0.3 && !dead) arm += Math.sin(t * 16) * 0.22 * down * (sim.stage.hasAir ? 1 : 0.2);
     if (crouch) arm = lerp(1.6, 0.4, crouch);
-    if (dead && sim.cause !== 'down') { arm = sim.cause === 'cold' || sim.cause === 'torn' ? 0.35 : 1.9; leg = 0.25; }
+    if (dead && sim.cause !== 'down' && sim.cause !== 'left') { arm = sim.cause === 'cold' || sim.cause === 'torn' ? 0.35 : 1.9; leg = 0.25; }
     arm = lerp(arm, 0.7, tuck);
     K.armL.rotation.z = -arm; K.armR.rotation.z = arm; K.legL.rotation.z = -leg; K.legR.rotation.z = leg;
     K.legL.rotation.x = -tuck * 2 - crouch * 0.9 - (dead ? 0 : float * 0.4 * (1 + sw)); K.legR.rotation.x = -tuck * 2 - crouch * 0.9 - (dead ? 0 : float * 0.4 * (1 - sw));
@@ -278,7 +282,7 @@ export class World {
     const V = this.view, floor = lerp(V * 0.3, 2.6, this.home);
     let aim = py + (sim.phase === 'down' && !dead ? lerp(V * 0.2, -V * 0.08, ramp(-vy, 4, 25)) : V * 0.22);
     if (dead) aim = py + 1;
-    aim = Math.max(floor, aim);
+    aim = lerp(Math.max(floor, aim), 3.5, this.home); // en la portada la cámara no sigue los botes: el título se queda quieto
     const rate = Math.abs(aim - this.camY) > 60 ? 1e3 : sim.phase === 'down' ? 7 : 6;
     this.camY += (sim.phase === 'contact' || dead ? 0 : vy * dt) * (this.camY > floor + 0.5 ? 1 : 0);
     this.camY = Math.max(floor, lerp(this.camY, aim, 1 - Math.exp(-dt * rate)));
@@ -292,7 +296,7 @@ export class World {
     const g = this.lands[this.stage];
     g.visible = this.camY < 215; if (g.visible) g.userData.tick(t, ramp(u, 2, 14) * 0.9);
     this.tramp.root.visible = this.camY < 40; this.garland.visible = true; if (this.camY < 40) this.garland.userData.tick(t);
-    this.keepsake.visible = this.stage !== 'earth' && this.camY < 40; if (this.keepsake.visible) this.keepsake.userData.tick(t);
+    this.keepsake.visible = this.stage !== 'earth' && !sim.rule.slide && this.camY < 40; if (this.keepsake.visible) this.keepsake.userData.tick(t);
     const dec = this.decors[this.stage]; if (dec) { dec.userData.tick(t, this.camY); if (dec.userData.peak) dec.userData.peak.visible = this.camY > 132; }
     this.r.shadowMap.autoUpdate = this.camY < 30;
     this.sun.position.set(-9, Math.max(20, this.camY + 12), 14); this.sun.target.position.set(0, this.camY < 30 ? 0 : this.camY, 0);
@@ -382,7 +386,8 @@ export class World {
   }
 
   background(sim, t) {
-    const U = this.sky.uniforms, y = Math.max(0, this.camY - 6), P = PALETTE[this.stage], moon = this.stage !== 'earth', mars = moon && !AIRLESS.includes(this.stage), S = SCENE[this.stage], goal = STAGES[this.stage].goalU;
+    // Más allá del último sitio, el cielo repite el tramo final con un planeta nuevo cada vez
+    const G0 = STAGES[this.stage].goalU, y0 = Math.max(0, this.camY - 6), U = this.sky.uniforms, y = sim?.zone ? G0 * 0.4 + Math.min(1, Math.max(0, (sim.u - G0) % ZONE / ZONE)) * G0 * 0.58 : y0, P = PALETTE[this.stage], moon = this.stage !== 'earth', mars = moon && !AIRLESS.includes(this.stage), S = SCENE[this.stage], goal = STAGES[this.stage].goalU;
     let i = 1; while (i < P.length - 1 && y > P[i][0]) i++;
     const k = ramp(y, P[i - 1][0], P[i][0]);
     U.top.value.lerpColors(P[i - 1][1], P[i][1], k); U.bottom.value.lerpColors(P[i - 1][2], P[i][2], k);
@@ -443,10 +448,10 @@ export class World {
       this.wp.forEach((s, i) => { const y = this.camY - 13 + (((s[1] - T * v * (1 + s[3] * 0.08) - this.camY) % 30) + 30) % 30; d.position.set(s[0] + Math.sin(T * 0.8 + s[3]) * 0.9, y, s[2]); d.rotation.set(snow ? 0 : T * 1.4 + s[3], snow ? 0 : T + s[3], 0); const k = wk * (y < 0.05 ? 0 : 1); d.scale.set(k * (snow ? 0.13 : 0.24), k * (snow ? 0.13 : 0.05), k * (snow ? 0.13 : 0.18)); d.updateMatrix(); this.weather.setMatrixAt(i, d.matrix); });
       this.weather.instanceMatrix.needsUpdate = true; d.rotation.set(0, 0, 0);
     }
-    const f = ramp(Math.abs(vy), 14, 55); this.streaks.visible = f > 0.02 && sim.u > 8;
+    const f = ramp(Math.abs(vy), 14, 55); this.streaks.visible = (f > 0.02 || sim.turbo > 0) && sim.u > 8; this.streaks.material.color.set(sim.turbo > 0 ? '#d8ff7a' : '#ffffff');
     if (this.streaks.visible) {
-      this.sp.forEach((s, i) => { const y = this.camY - 15 + (((s[1] - this.camY * 0.9) % 30) + 30) % 30; d.position.set(s[0], y, s[2]); d.scale.set(1, 1 + f * 7, 1); d.updateMatrix(); this.streaks.setMatrixAt(i, d.matrix); });
-      this.streaks.instanceMatrix.needsUpdate = true; this.streaks.material.opacity = 0.12 + f * 0.3;
+      this.sp.forEach((s, i) => { const y = this.camY - 15 + (((s[1] - this.camY * 0.9) % 30) + 30) % 30; d.position.set(s[0], y, s[2]); d.rotation.z = -sim.wind * 0.16; d.scale.set(1, 1 + f * 7, 1); d.updateMatrix(); this.streaks.setMatrixAt(i, d.matrix); });
+      d.rotation.z = 0; this.streaks.instanceMatrix.needsUpdate = true; this.streaks.material.opacity = 0.12 + f * 0.3;
     }
   }
 

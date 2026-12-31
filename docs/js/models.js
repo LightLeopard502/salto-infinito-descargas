@@ -228,7 +228,12 @@ const prize = (list, color, size, scale, turn) => () => {
 };
 export const model = (list, tick, extra) => () => { const g = node(), m = put(g, list); m.castShadow = false; const e = extra?.(g) || {}; g.userData.tick = (t, o) => tick(g, t, o, e); return g; };
 const GOLD = '#e6b23a', GOLD2 = '#f6d774', GOLD3 = '#b98522';
+// Aro para atravesar al caer: tumbado y un poco inclinado hacia la cámara. Turbo: tres flechas hacia arriba.
+const HOOP = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * 1.15, Math.sin(a) * 0.5, Math.sin(a) * -0.9, 0.42, 0.24, 0.3, i % 2 ? '#fff6d8' : '#ff5fa8']; });
+const CHEV = [-0.45, 0.05, 0.55].flatMap((y, i) => [[-0.32, y - 0.16, 0, 0.3, 0.2, 0.2], [0, y, 0, 0.42, 0.22, 0.2], [0.32, y - 0.16, 0, 0.3, 0.2, 0.2]].map((b) => [...b, ['#7ed636', '#a8ec4e', '#e4ff9a'][i]]));
 export const SKY = {
+  ring: prize(HOOP, '#ff7ab8', 3.6, 1, (g, t, o) => { g.rotation.z = Math.sin(t * 3 + o.y) * 0.08; }),
+  turbo: prize(CHEV, '#a8f03a', 3, 1.25, (g, t) => { g.position.y = Math.abs(Math.sin(t * 5)) * 0.25; }),
   coin: prize([[0, 0, 0, 0.5, 0.82, 0.16, GOLD], [0, 0, 0, 0.82, 0.5, 0.16, GOLD], [0, 0, 0, 0.68, 0.68, 0.16, GOLD], [0, 0, 0, 0.2, 0.44, 0.22, GOLD2], [0, -0.36, 0, 0.46, 0.1, 0.17, GOLD3]], '#ffd23a', 1.9, 1, (g, t, o) => { g.rotation.y = t * 2.6 + o.y * 0.4; }),
   air: prize([[0, 0, 0, 0.46, 1, 0.46, '#3f8fb0'], [0, 0.12, 0, 0.48, 0.2, 0.48, '#f1ede4'], [0, 0.6, 0, 0.24, 0.2, 0.24, '#b9bec8'], [0, 0.74, 0, 0.42, 0.1, 0.14, '#c9372e'], [0, -0.53, 0, 0.5, 0.1, 0.5, '#24252b']], '#19c8ff', 4.2, 1.2, (g, t) => { g.rotation.set(0, t * 1.6, 0.2); }),
   heat: prize([[0, 0, 0, 0.5, 0.86, 0.5, '#c9372e'], [0, 0.5, 0, 0.42, 0.18, 0.42, '#24252b'], [0, 0.68, 0, 0.3, 0.2, 0.3, '#b9bec8'], [0, 0, 0, 0.52, 0.16, 0.52, '#f1ede4'], [0.36, 0.05, 0, 0.1, 0.5, 0.14, '#24252b'], [0.3, 0.26, 0, 0.16, 0.1, 0.14, '#24252b'], [0.3, -0.16, 0, 0.16, 0.1, 0.14, '#24252b']], '#ff7a1a', 4.2, 1.2, (g, t) => { g.rotation.set(0, t * 1.6, -0.2); }),

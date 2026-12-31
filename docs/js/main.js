@@ -2,19 +2,19 @@ import { Sim, STEP } from './sim.js';
 import { World, TOP } from './world.js';
 import { galaxyArt } from './galaxias.js';
 import { THINGS, AT, PRIZE, missing, percent, thingIcon } from './objetos.js';
-import { STAGES, ORDER, GALAXIES, typeOf, galaxyDist, UPGRADES, MAX_LEVEL, holdOf, LANDMARKS, TAP, fmt, fmtInt, gravityText, gravityVs, toMetres, toUnits, airUse, coldUse } from './config.js';
+import { RULES, ZONE, STAGES, ORDER, GALAXIES, typeOf, galaxyDist, UPGRADES, MAX_LEVEL, holdOf, LANDMARKS, TAP, fmt, fmtInt, gravityText, gravityVs, toMetres, toUnits, airUse, coldUse } from './config.js';
 import { WHO, HATS, MARKS, DYES } from './looks.js';
 import { SKINS, RARITY, PRICE, COIN_ODDS, drawCoins, draw } from './skins.js';
 import { SEASONS } from './seasons.js';
 import BUILD from './build.js';
 import { watch } from './gate.js';
-import { load, save } from './storage.js';
+import { load, save, pack, unpack } from './storage.js';
 import { unlock, setSound, setWind, setMusic, sleep, sfx, buzz } from './audio.js';
-import { TASKS, PRIZES, roll, ready, canClaim, prizeNow, claim, collect, count, pending, dayOf } from './daily.js';
+import { TASKS, PRIZES, roll, ready, canClaim, prizeNow, claim, collect, count, pending, dayOf, time } from './daily.js';
 import { canNotify, allowed, ask, settings, schedule } from './avisos.js';
 import { feats, owed, cash, ofPlace } from './logros.js';
 import { encode, decode, cleanName, stamp } from './duel.js';
-import { online, tellAccepted, tellBeaten, askState } from './servidor.js';
+import { online, askTime, tellAccepted, tellBeaten, askState } from './servidor.js';
 // Lo que se comparte lleva siempre la descarga y la web, también desde la versión de prueba
 const LINKS = BUILD ?? { apk: 'https://github.com/LightLeopard502/salto-infinito-descargas/raw/main/salto-infinito.apk', site: 'https://salto-infinito-descargas.lightleopard502.workers.dev/' };
 
@@ -62,7 +62,7 @@ const show = (id) => { for (const s of ['home', 'shop', 'dress', 'machine', 'alb
 // ---------- Pantallas ----------
 const clearFx = () => { $('frost').style.opacity = $('dark').style.opacity = 0; };
 function demo() { // el personaje bota suave en la portada
-  sim = new Sim(lv(), data.stage, () => 0.5); sim.fill = () => {}; sim.cap = data.stage === 'earth' ? 4.5 : 3; sim.airTime = sim.coldTime = Infinity; sim.u = 3;
+  sim = new Sim(lv(), data.stage, () => 0.5); sim.fill = () => {}; sim.rule = {}; sim.cap = data.stage === 'earth' ? 4.5 : 3; sim.airTime = sim.coldTime = Infinity; sim.u = 3;
   world.setStage(data.stage, lv());
 }
 // Selector de sitio: flechas para el anterior y el siguiente, y el nombre abre la ruta.
@@ -121,11 +121,16 @@ function hotUi(on) { document.body.classList.toggle('hot', !!on); const e = $('h
 // Destino, arriba del todo de la barra derecha: dibujo, nombre y a qué distancia queda
 const goals = {};
 function goalUi(S) { const id = S.next ?? 'x2200', G = $('goal'); $('goalName').textContent = S.goalName; $('goalM').textContent = fmt(S.metres); G.querySelector('canvas')?.remove(); G.append(goals[id] ??= globe(id)); }
+const topped = (id) => Object.values(data.levels[id]).every((l) => l === MAX_LEVEL); // con todo comprado, tras tres fallos el juego ayuda un poco
 function begin(stage) {
   mode = 'play'; paused = false; ending = false; acc = 0; mark = 0; endLesson();
-  sim = new Sim(data.levels[stage], stage); sim.things = missing(data, stage).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
-  $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null);
+  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, (data.fails[stage] ?? 0) - 2)) : 0); sim.things = missing(data, stage).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
+  $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null); resume = 0; $('count').hidden = true; later = [];
+  const R = RULES[stage]; if (R) tip(`rule:${stage}`, `${R.name}. ${R.say}`);
 }
+// Avisos de una sola vez, para explicar algo justo cuando pasa. Si hay otro a la vista, espera.
+let later = [];
+function tip(id, text) { if (lesson || data.tips.includes(id) || later.some((l) => l[0] === id)) return; later.push([id, text]); }
 
 // ---------- Tutorial: se aprende jugando. El tiempo se frena hasta que haces cada cosa. ----------
 let lesson = null; // { step, slow, t, ... }
@@ -143,7 +148,7 @@ function lessonTick(dt) { // devuelve a qué velocidad va el tiempo
   if (L.step === 'slide') { if (L.moved > 4) teach('good', 'Coge todo lo que brilla: monedas, aire y calor'); return 0.3; }
   if (L.step === 'good') { if (!L.o) put('air', s.x > 0 ? -2.4 : 2.4, 1.3); if (L.o.gone) teach('bad', 'Lo que no brilla, esquívalo: te frena'); else if (L.o.y < s.u - 2) L.o = null; return 0.5; }
   if (L.step === 'bad') { if (!L.o) put('bird', s.x, 0.6); if (Math.abs(L.o.x - s.x) > 1.6 && L.o.y < s.u + 9) L.ok = true; if (L.o.y < s.u - 0.5) { if (Math.abs(L.o.x - s.x) > 1.2) teach('bars', 'Azul es aire y naranja es calor. Si se acaban, pierdes. Cada bote los recarga'); else { L.o = null; $('lessonText').textContent = '¡Casi! Apártate del pájaro'; } } return 0.5; }
-  if (L.step === 'bars') { if (L.t > 4) teach('drop', 'Pulsa Bajar cuando quieras acabar: te quedas las monedas'); return 0.15; }
+  if (L.step === 'bars') { if (L.t > 4) teach('drop', 'Mantén Bajar para acabar con todas las monedas. Si te caes, pierdes parte'); return 0.15; }
   if (L.step === 'drop') return s.brake ? 1 : 0.12;
   return 1;
 }
@@ -311,14 +316,14 @@ const fullText = () => (fulls.length ? `¡${STAGES[fulls[0]].name} al 100 %! +${
 function piecesOf(id) { const d = document.createElement('span'), left = missing(data, id); d.className = 'pieces'; AT.forEach((_, i) => d.append(thingIcon(id, !left.includes(i)))); const b = document.createElement('b'); b.textContent = `${percent(data, id)} %`; b.className = percent(data, id) === 100 ? 'full' : ''; d.append(b); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${THINGS[id].name}: ${AT.length - left.length} de ${AT.length}. ${percent(data, id)} por ciento`); return d; }
 
 function finish() {
-  const S = sim.stage, m = sim.maxMetres - S.baseM, record = m > data.best[S.id]; data.runs++; data.coins += sim.coins; if (record) data.best[S.id] = m; const beat = duels(S.id); tally(); save(data); schedule(data); sync();
+  const S = sim.stage, m = sim.maxMetres - S.baseM, record = m > data.best[S.id]; data.runs++; const got = sim.kept; data.coins += got; if (topped(S.id) && sim.cause !== 'down' && sim.cause !== 'left') data.fails[S.id] = (data.fails[S.id] ?? 0) + 1; if (record) data.best[S.id] = m; const beat = duels(S.id); tally(); save(data); schedule(data); sync();
   mode = 'over'; setWind(0); clearFx();
-  $('cause').textContent = { torn: 'Traje roto', cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín', down: 'Has bajado' }[sim.cause]; $('cause').classList.toggle('red', sim.cause !== 'down');
+  $('cause').textContent = { torn: 'Traje roto', cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín', down: 'Has bajado', left: 'Lo has dejado' }[sim.cause]; $('cause').classList.toggle('red', sim.cause !== 'down');
   $('reached').textContent = fmt(m);
   $('record').textContent = record ? `¡Récord en ${S.place}!` : `Récord en ${S.place}: ${fmt(data.best[S.id])}`; $('record').classList.toggle('new', record);
-  $('won').textContent = `+${fmtInt(sim.coins)}`; $('total').textContent = fmtInt(data.coins);
+  $('won').textContent = `+${fmtInt(got)}`; $('lost').hidden = got === sim.coins; $('lost').textContent = `Has perdido ${fmtInt(sim.coins - got)}. Si bajas a tiempo, te las llevas todas`; $('total').textContent = fmtInt(data.coins);
   const nextMark = LANDMARKS[S.id].find(([h]) => h > m), pc = (x) => `${Math.min(100, toUnits(S, x) / S.goalU * 100)}%`;
-  $('next').textContent = sim.cause === 'torn' ? 'La presión ha roto el traje. El siguiente aguanta más arriba.' : nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : `Siguiente parada: ${sim.stage.goal}`;
+  $('next').textContent = sim.cause === 'torn' ? 'La presión ha roto el traje. El siguiente aguanta más arriba.' : nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : S.next ? `Siguiente parada: ${S.goal}` : `Siguiente: X-${2200 + sim.zone}`;
   if (S.hot && !data.levels[S.id].cold) $('next').textContent = `Necesitas el ${UPGRADES[S.id].cold.names[1].toLowerCase()}: ${UPGRADES[S.id].cold.costs[0]} monedas en el Taller`;
   if (beat) $('next').textContent = `¡Has superado a ${beat.names}!${beat.pay ? ` +${beat.pay} monedas` : ''}`; else if (foe) $('next').textContent = `Te faltan ${fmt(Math.max(1, foe.m - m))} para alcanzar a ${foe.name}`;
   if (fulls.length) $('next').textContent = fullText(); $('pieces').replaceChildren(piecesOf(S.id)); $('retar').hidden = !record; drawDone();
@@ -329,9 +334,9 @@ function finish() {
 }
 function arrived() {
   const to = sim.stage.next, first = !data.open.includes(to), prize = first ? 100 : 20; let beat = null;
-  data.coins += sim.coins + prize; data.runs++; data.best[sim.stage.id] = sim.stage.metres; beat = duels(sim.stage.id); tally(); fullStage(sim.stage.id); $('arrPieces').replaceChildren(piecesOf(sim.stage.id)); $('arrPieces').prepend(`${sim.stage.name}: `);
+  data.coins += sim.coins + prize; data.runs++; data.fails[sim.stage.id] = 0; data.best[sim.stage.id] = sim.stage.metres; beat = duels(sim.stage.id); tally(); fullStage(sim.stage.id); $('arrPieces').replaceChildren(piecesOf(sim.stage.id)); $('arrPieces').prepend(`${sim.stage.name}: `);
   if (first) data.open = ORDER.filter((k) => k === to || data.open.includes(k)); data.stage = to; const gift = first && !data.given.includes(to); if (gift) { data.given.push(to); data.free++; } $('arrFree').hidden = !gift; save(data); sync();
-  $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}${beat ? `\n¡Has superado a ${beat.names}!` : ''}${fulls.length ? `\n${fullText()}` : ''}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
+  $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}\n${RULES[to].name}: ${RULES[to].say}${beat ? `\n¡Has superado a ${beat.names}!` : ''}${fulls.length ? `\n${fullText()}` : ''}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
   $('flash').className = 'go'; sfx.win(); buzz([40, 60, 120]); setWind(0);
   setTimeout(() => { mode = 'arrived'; clearFx(); demo(); world.camY = 2.6; world.home = 1; world.trampIn = 0; $('bonus').textContent = `+${fmtInt(prize + (beat?.pay ?? 0))}`; show('arrived'); }, 450);
   setTimeout(() => { $('flash').className = ''; }, 1500);
@@ -462,20 +467,25 @@ function say(text, cls = '', secs = 1.6) { const b = $('banner'); b.textContent 
 const txt = (id, s) => { const e = $(id); if (e.firstChild?.data !== s) e.textContent = s; };
 function hud(dt) {
   const m = sim.metres, S = sim.stage;
-  txt('alt', fmt(m)); txt('runN', String(sim.coins));
+  const high = fmt(m); txt('alt', high); $('alt').classList.toggle('long', high.length > 12); txt('runN', String(sim.coins));
   for (const [id, v, use] of [['air', sim.air, airUse(S, m)], ['heat', sim.heat, coldUse(S, m)]]) {
     const e = $(id); e.style.setProperty('--v', Math.max(0, v)); e.classList.toggle('low', v < 0.3); e.classList.toggle('on', v < 0.6 || use > 0.6);
   }
   // Marca de hasta dónde aguanta el traje; al acercarse, su barra parpadea
   $('holdMark').hidden = !!lesson || sim.hold >= S.goalU; $('holdMark').style.transform = `translateY(-${Math.max(0, sim.hold / S.goalU * 100)}%)`; if (sim.phase === 'up' && !lesson && sim.u > sim.hold - 0.05 * S.goalU) $('heat').classList.add('on', 'low');
+  if (sim.phase === 'up' && sim.hold < S.goalU && sim.u > sim.hold - 0.12 * S.goalU) tip('hold', 'La marca naranja es lo que aguanta tu traje. Baja antes de pasarla');
+  if (sayT <= 0 && later.length && sim.state === 'play' && sim.bounces && sim.eta() > 2) { const [id, text] = later.shift(); data.tips.push(id); save(data); say(text, 'tip', 3.4); }
+  // El siguiente aro de la caída se anuncia abajo, porque a esa velocidad no da tiempo a verlo llegar
+  const hoop = sim.phase === 'down' && sim.state === 'play' ? sim.objs.find((o) => o.t === 'ring' && !o.gone && o.y < sim.u - 0.5) : null; $('hoop').hidden = !hoop;
+  if (hoop) { $('hoop').style.transform = `translateX(${world.toScreen(hoop.x, world.camY)[0]}px)`; $('hoop').classList.toggle('on', Math.abs(hoop.x - sim.x) < 1.4); }
   const low = Math.min(sim.air, sim.heat);
   $('frost').style.opacity = Math.max(0, 1 - sim.heat / 0.45); $('dark').style.opacity = Math.max(0, 1 - sim.air / 0.4) * 0.85;
   warnT -= dt; if (low < 0.3 && warnT <= 0 && sim.state === 'play') { sfx.warn(); warnT = 0.35 + low; }
-  $('me').style.transform = `translateY(-${Math.min(100, sim.u / S.goalU * 100)}%)`;
+  $('me').style.transform = `translateY(-${sim.zone ? Math.max(0, (sim.u - S.goalU) % ZONE) : Math.min(100, sim.u / S.goalU * 100)}%)`;
   bestU ??= toUnits(S, data.best[S.id]);
   $('bestMark').style.transform = `translateY(-${Math.min(100, bestU / S.goalU * 100)}%)`; $('bestMark').hidden = !bestU; $('foe').hidden = !foe; if (foe) $('foe').style.transform = `translateY(-${Math.min(100, foe.u / S.goalU * 100)}%)`;
   for (const [i, el] of [...$('thingMarks').children].entries()) { el.hidden = !sim.things.some((p) => p.n === i); el.style.transform = `translateY(-${AT[i] * 100}%)`; }
-  $('drop').hidden = lesson ? lesson.step !== 'drop' : !(sim.state === 'play' && sim.u > (sim.phase === 'up' ? 25 : 90)); if (lesson) for (const id of ['air', 'heat']) $(id).classList.toggle('on', lesson.step === 'bars' || lesson.step === 'drop');
+  $('drop').hidden = lesson ? lesson.step !== 'drop' : !(sim.state === 'play' && sim.u > canDrop()); if ($('drop').hidden) holdOff(); txt('dropN', lesson ? '' : `+${sim.coins}`); if (lesson) for (const id of ['air', 'heat']) $(id).classList.toggle('on', lesson.step === 'bars' || lesson.step === 'drop');
   // Aro para acertar el momento del salto
   const eta = sim.eta(), ring = $('ring'), on = sim.state === 'play' && (eta < 0.95 || sim.phase === 'contact') && sim.tapErr === null;
   ring.hidden = !on;
@@ -485,7 +495,7 @@ function hud(dt) {
     ring.classList.toggle('hit', e <= TAP.good);
   }
   // Flecha para volver al trampolín y avisos de lo que viene por arriba
-  const off = sim.phase === 'down' && sim.u < 60 && Math.abs(sim.x) > 2.1; $('back').hidden = !off; if (off) $('back').className = sim.x > 0 ? 'left' : 'right';
+  const side = sim.x - sim.pad, off = sim.phase === 'down' && sim.u < 60 && Math.abs(side) > 2.1; $('back').hidden = !off; if (off) $('back').className = side > 0 ? 'left' : 'right';
   const W = $('warns'); let n = 0;
   if (sim.phase === 'up') for (const o of sim.objs) {
     if (!o.bad || o.gone || lesson) continue; const d = o.y + TOP - (world.camY + world.view / 2);
@@ -496,7 +506,7 @@ function hud(dt) {
   for (; n < W.children.length; n++) W.children[n].hidden = true;
   if (foe && !foePassed && sim.phase === 'up' && m >= foe.m) { foePassed = true; say(`¡Superas a ${foe.name}!`, 'gold', 1.6); }
   const L = lesson ? [] : LANDMARKS[S.id];
-  if (sim.phase === 'up' && mark < L.length && m >= L[mark][0]) { while (mark < L.length && m >= L[mark][0]) mark++; say(L[mark - 1][1].split(':')[0], 'place', 1.6); }
+  if (sim.phase === 'up' && mark < L.length && m >= L[mark][0] && !(sayT > 0 && $('banner').classList.contains('tip'))) { while (mark < L.length && m >= L[mark][0]) mark++; say(L[mark - 1][1].split(':')[0], 'place', 1.6); }
   if (sayT > 0 && (sayT -= dt) <= 0) $('banner').className = '';
 }
 
@@ -509,13 +519,17 @@ function handle(e) {
   if (e.type === 'coin') { sfx.coin(); const c = $('runCoins'); c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); }
   if (e.type === 'pack') { sfx.pack(); }
   if (e.type === 'hit') { sfx.hit(); buzz(80); say('Traje dañado', 'bad', 1.2); }
-  if (e.type === 'thing') found(e.n);
+  if (e.type === 'thing') { found(e.n); tip('thing', 'Cada sitio tiene 3 piezas suyas. Con las 3, premio y tirada gratis'); }
+  if (e.type === 'apex' && sim.hoopN && sim.apex >= 60) tip('ring', 'Cae por los aros: dan monedas y más impulso');
+  if (e.type === 'ring') { sfx.ring(e.i); buzz(12); if (sim.rings >= 3) say(`¡${Math.round(sim.rings)} aros!`, 'gold', 0.7); }
+  if (e.type === 'turbo') { sfx.turbo(); buzz(30); say('¡Turbo!', 'good', 0.8); }
+  if (e.type === 'zone') { sfx.win(); buzz([40, 40, 80]); $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'go'; const n = 2199 + e.n; say(e.n === 1 ? '¡X-2200! Ya no hay final' : `¡X-${n}!`, 'gold', 2.2); $('goalName').textContent = `X-${n + 1}`; $('goalM').textContent = fmt(sim.stage.metres * (e.n + 1)); }
   if (e.type === 'torn') { sfx.hit(); buzz([50, 30, 50]); say('¡El traje se rompe!', 'bad', 1.4); }
   if (e.type === 'launch') {
     sfx.launch(e.q); buzz(e.q === 'perfect' ? 35 : 15);
     if (!lesson || e.q !== 'none') say({ perfect: e.combo > 1 ? `¡Clavado x${e.combo}!` : '¡Clavado!', good: 'Bien', early: 'Pronto', none: 'Sin impulso' }[e.q], e.q === 'perfect' ? 'gold' : e.q === 'good' ? 'good' : 'bad', 0.9);
   }
-  if (e.type === 'dead') { if (e.cause === 'down') buzz(20); else { sfx.dead(); buzz([60, 40, 160]); } ending = true; endT = { fall: 1.1, down: 0.7 }[e.cause] ?? 1.6; $('ring').hidden = true; $('drop').hidden = true; }
+  if (e.type === 'dead') { if (e.cause === 'down' || e.cause === 'left') buzz(20); else { sfx.dead(); buzz([60, 40, 160]); } ending = true; endT = { fall: 1.1, down: 0.7, left: 0.5 }[e.cause] ?? 1.6; $('ring').hidden = true; $('drop').hidden = $('hoop').hidden = true; holdOff(); }
   if (e.type === 'arrived') arrived();
 }
 
@@ -540,32 +554,35 @@ function advance(dt) {
 function loop(now) {
   requestAnimationFrame(loop);
   const real = (now - last) / 1000; last = now;
+  if (paused && resume > 0 && !document.hidden) { resume -= Math.min(0.1, real); $('count').hidden = resume <= 0; txt('count', String(Math.max(1, Math.ceil(resume / 0.6)))); if (resume <= 0) pause(false); }
   if (paused || document.hidden) { if (paused) setMusic(sim.stage.id, 0, data.music ? 0.3 : 0); return; }
   if (++frames > 60 && real < 0.2) { slow = slow * 0.97 + real * 0.03; if (slow > 0.024 && frames > 150) { world.slower(); frames = 0; slow = 0; } }
   advance(Math.min(0.05, Math.max(0, real)));
 }
 
 // ---------- Controles ----------
-const pointers = new Map();
+const pointers = new Map(); let downAt = 0, downBy = -1;
 const SHOWN = ['shop', 'dress', 'machine']; // aquí el dedo gira lo que se ve en el escaparate
 $('touch').addEventListener('pointerdown', (e) => {
   if (SHOWN.includes(mode)) { unlock(); if (pointers.size) return; pointers.set(e.pointerId, e.clientX); world.grab(); try { $('touch').setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ } return; }
   if (mode !== 'play' || paused) return; unlock();
   pointers.set(e.pointerId, e.clientX); try { $('touch').setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ }
-  sim.tap();
+  downAt = e.clientX; downBy = e.pointerId; sim.tap();
 });
 $('touch').addEventListener('pointermove', (e) => {
   if (SHOWN.includes(mode) && pointers.has(e.pointerId)) { world.twist((e.clientX - pointers.get(e.pointerId)) / innerWidth * Math.PI * 2); pointers.set(e.pointerId, e.clientX); return; }
   if (!pointers.has(e.pointerId) || mode !== 'play' || paused) return;
+  if (e.pointerId === downBy && Math.abs(e.clientX - downAt) > 9) { sim.untap(); downBy = -1; } // era para moverse, no para botar
   const dx = (e.clientX - pointers.get(e.pointerId)) / world.unitPx * 1.35; if (lesson) lesson.moved += Math.abs(dx); sim.steer(dx); pointers.set(e.pointerId, e.clientX);
 });
 for (const t of ['pointerup', 'pointercancel']) $('touch').addEventListener(t, (e) => { pointers.delete(e.pointerId); world.release(); });
 addEventListener('keydown', (e) => {
   if (mode !== 'play') return;
   if (e.key === 'ArrowLeft') sim.steer(-0.7); else if (e.key === 'ArrowRight') sim.steer(0.7);
-  else if (e.key === ' ' && !e.repeat) { e.preventDefault(); sim.tap(); } else if (e.key === 'ArrowDown' && !lesson && !$('drop').hidden) sim.leave(); else if (e.key === 'Escape') pause(!paused);
+  else if (e.key === ' ' && !e.repeat) { e.preventDefault(); sim.tap(); } else if (e.key === 'ArrowDown' && !$('drop').hidden) goDown(); else if (e.key === 'Escape') pause(!paused);
 });
-function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; pointers.clear(); setWind(0); show(p ? 'pause' : null); }
+let resume = 0; // cuenta atrás al salir de la pausa
+function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; resume = 0; $('count').hidden = true; holdOff(); pointers.clear(); setWind(0); show(p ? 'pause' : null); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); schedule(data); } else { if (mode === 'home') home(); if (mode === 'today') today(); if (refused && allowed()) window.permiso(true); } sleep(document.hidden); });
 // La música arranca al abrir el juego. El navegador no deja que suene hasta el primer toque, y el iPhone puede cortarla después: se intenta en cada toque.
 for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, unlock); unlock();
@@ -575,9 +592,15 @@ addEventListener('resize', () => { world.resize(); if (paused) world.frame(sim, 
 click('play', start); click('again', start); click('playMoon', start);
 click('homeShop', () => shop(home)); click('toShop', () => shop(backOver));
 click('shopBack', () => shopBack()); click('shopPlay', start);
-click('drop', () => { if (!lesson) return sim.leave(); sim.drop(); if (lesson.step === 'drop') teach('fall', 'Cae dentro de la lona'); });
-click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', learn); click('readyGo', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', () => pause(false));
-click('quit', () => { if (lesson) endLesson(); else { data.coins += sim.coins; tally(false); } save(data); paused = false; home(); }); click('toHome', home);
+// Bajar hay que mantenerlo pulsado: está cerca del pulgar y acaba la partida
+let holdT = 0; function holdOff() { if (holdT) clearTimeout(holdT); holdT = 0; $('drop').classList.remove('held'); }
+const canDrop = () => (sim.phase === 'up' ? 25 : 90);
+function goDown() { holdOff(); if (mode !== 'play' || paused || $('drop').hidden) return; if (!lesson) return sim.leave(); sim.drop(); if (lesson.step === 'drop') teach('fall', 'Cae dentro de la lona'); }
+$('drop').addEventListener('pointerdown', () => { holdOff(); $('drop').classList.add('held'); holdT = setTimeout(goDown, 450); });
+for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('drop').addEventListener(t, () => { if (holdT && t === 'pointerup' && !lesson) say('Mantén pulsado', '', 0.9); holdOff(); });
+click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', learn); click('readyGo', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', () => { show(null); resume = 1.8; });
+// Dejarlo vale lo mismo que Bajar; si ya no se podía bajar, se paga como una caída
+click('quit', () => { paused = false; if (lesson) { endLesson(); save(data); return home(); } show(null); sim.die(sim.u > canDrop() ? 'down' : 'left'); }); click('toHome', home);
 for (const el of document.querySelectorAll('.gift')) el.addEventListener('click', () => { data.coins += 500; save(data); sfx.coin(); if (mode === 'machine') drawMachine(); else drawShop(); });
 for (const el of document.querySelectorAll('.from')) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) goTo(data.open[data.open.indexOf(data.stage) + +b.dataset.go]); else map(); });
 $('stops').addEventListener('click', (e) => { const s = e.target.closest('button')?.dataset.stage; if (s) goTo(s); });
@@ -592,8 +615,25 @@ let setBack = home;
 function config(back) { if (back) setBack = back; mode = 'config'; paused = false; clearFx(); show('config'); drawConfig(); }
 function drawConfig() {
   $('opts').innerHTML = Object.entries(OPTS).filter(([k]) => k !== 'vibrate' || navigator.vibrate).map(([k, [name, what]]) => `<li><span>${name}<small>${what}</small></span><button class="switch" role="switch" data-opt="${k}" aria-checked="${data[k]}" aria-label="${name}"></button></li>`).join('');
-  drawBell();
+  drawBell(); $('copySay').textContent = ''; $('copyIn').hidden = true; armed = null; testUi();
 }
+// Botones de prueba: fuera de la vista en lo que juegan los amigos. Siete toques en «Ajustes» los sacan o los esconden.
+function testUi() { document.body.classList.toggle('notests', !!BUILD && !data.tests); }
+let knocks = 0, armed = null;
+click('configT', () => { if (++knocks < 7) return; knocks = 0; data.tests = !data.tests; save(data); testUi(); sfx.coin(); $('copySay').textContent = data.tests ? 'Botones de prueba a la vista' : 'Botones de prueba escondidos'; $('copySay').scrollIntoView({ block: 'end' }); });
+// Copia de la partida: un texto que se guarda donde quieras y se pega en otro móvil
+click('copyOut', async () => {
+  const text = pack(data); if (APP) { location.href = `https://${location.hostname}/compartir?t=${encodeURIComponent(text)}`; return; }
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); $('copySay').textContent = 'Copiado. Pégalo donde no lo pierdas.'; } catch { $('copyIn').hidden = false; $('copyText').value = text; $('copySay').textContent = 'Copia este texto y guárdalo.'; }
+});
+click('copyBack', () => { $('copyIn').hidden = !$('copyIn').hidden; $('copyText').value = ''; armed = null; $('copyGo').textContent = 'Recuperar'; $('copySay').textContent = ''; });
+$('copyText').addEventListener('input', () => { armed = null; $('copyGo').textContent = 'Recuperar'; });
+click('copyGo', () => {
+  const d = unpack($('copyText').value); if (!d) { armed = null; $('copySay').textContent = 'Esa copia no está entera. Pégala desde SALTO hasta el final.'; return; }
+  if (!armed) { armed = d; $('copyGo').textContent = 'Sí, cambiarla'; $('copySay').textContent = `Tiene ${fmtInt(d.coins)} monedas y ${d.open.length} sitios. Sustituye a la partida de este móvil.`; $('copySay').scrollIntoView({ block: 'end' }); return; }
+  save(armed); location.reload();
+});
 $('opts').addEventListener('click', (e) => { const k = e.target.closest('[data-opt]')?.dataset.opt; if (!k) return; data[k] = !data[k]; save(data); sound(); tuneUi(); drawConfig(); if (k === 'fx') sfx.coin(); if (k === 'vibrate') buzz(40); });
 click('homeConfig', () => config(home)); click('configBack', () => setBack()); click('again2', learn);
 const tuneUi = () => { $('tune').innerHTML = `${icon('note')}Música: ${data.music ? 'sí' : 'no'}`; $('tune').setAttribute('aria-pressed', data.music); };
@@ -614,7 +654,7 @@ click('later', () => { hushed = true; $('update').hidden = true; taken(); });
 // Botón Atrás de Android: devuelve false cuando toca salir de la app.
 window.atras = () => { if (mode === 'home' || mode === 'off') return false; if (mode === 'play') pause(!paused); else if (mode === 'shop') shopBack(); else if (mode === 'dress') undress(); else if (mode === 'album') machine(); else if (mode === 'today') todayBack(); else if (mode === 'duel') duelBack(); else if (mode === 'config') setBack(); else if (mode === 'machine') { if (world.machine.busy) world.machine.skip(); else machineBack(); } else home(); return true; };
 
-sound(); tuneUi(); home(); 
+sound(); tuneUi(); testUi(); home(); 
 // La intro dura lo justo para verse entera, aunque el juego cargue antes
 const enter = () => { $('load').classList.add('go'); setTimeout(() => $('load').remove(), 660); };
 // En la web, si el navegador aún no deja sonar nada, la intro espera un toque: así se entra al menú con la música puesta
@@ -632,5 +672,6 @@ if (BUILD?.web) {
 }
 click('installOk', () => { data.noTip = true; save(data); $('install').hidden = true; taken(); });
 taken(); sync();
+if (online()) askTime((at) => { const off = at - Date.now(); time.off = Math.abs(off) > 3e5 ? off : 0; time.sure = true; roll(data); if (mode === 'today') drawToday(); });
 window.juego = { set luck(f) { luck = f; }, finish, today, duel, get foe() { return foe; }, get sim() { return sim; }, get lesson() { return lesson; }, machine, album, pull, learn, dress, data, world, advance, start, home, shop, pause: (p) => { paused = p; } }; // para pruebas
 requestAnimationFrame((n) => { last = n; loop(n); });

@@ -112,8 +112,8 @@ export const typeOf = (s) => TYPE[s.id] ?? (s.hot ? 'Estrella' : 'Planeta');
 export const galaxyDist = (G) => (G.ly ? `A ${fmt(G.ly * LY)}` : 'Nuestra galaxia');
 for (const s of Object.values(STAGES)) s.k = solveK(s.goalU - REAL, s.metres - REAL);
 
-export const toMetres = (s, u) => u <= REAL ? Math.max(0, u) : REAL + s.k * (Math.exp((u - REAL) / s.k) - 1);
-export const toUnits = (s, m) => m <= REAL ? m : REAL + s.k * Math.log((m - REAL) / s.k + 1);
+export const toMetres = (s, u) => u > s.goalU && !s.next ? s.metres * (1 + (u - s.goalU) / ZONE) : u <= REAL ? Math.max(0, u) : REAL + s.k * (Math.exp((u - REAL) / s.k) - 1);
+export const toUnits = (s, m) => m > s.metres && !s.next ? s.goalU + (m / s.metres - 1) * ZONE : m <= REAL ? m : REAL + s.k * Math.log((m - REAL) / s.k + 1);
 
 // Gravedad que se nota en el juego: la real abajo y, por encima de los 20 m,
 // la misma vista a cámara rápida (`warp`). pull() es su integral (energía por kilo).
@@ -273,16 +273,47 @@ const HOLD = { earth: [0.38, 0.51, 0.66, 0.79, 0.86, 1.25], rest: [0.3, 0.45, 0.
 export const holdOf = (id, level) => (HOLD[id] ?? HOLD.rest)[level], RIP = 0.09, WEAR = 0.03;
 // Segundos de aire y de calor, según lo que se tarda en subir. Sin el último nivel, casi nunca alcanza.
 const AIR = [0.9, 1.05, 1.2, 1.35, 1.5, 4.2], HEAT = [1.2, 1.5, 1.8, 2.1, 2.5, 5.5];
-// Precios: una partida buena da unas 120 monedas. Montarlo todo cuesta unas 7 partidas en el patio y va subiendo en cada sitio.
-const TOTAL = 870, MORE = 150, SHARE = { tramp: 0.4, cold: 0.3, o2: 0.3 }, STAR = { tramp: 1, cold: 1.4, o2: 0.7 }, STEPS = [0.07, 0.12, 0.185, 0.265, 0.36];
+// Precios: una partida buena da unas 120 monedas. El patio va aparte y es barato, para llegar pronto a la estación; luego sube en cada sitio.
+const FIRST = 360, TOTAL = 690, MORE = 110, SHARE = { tramp: 0.4, cold: 0.3, o2: 0.3 }, STAR = { tramp: 1, cold: 1.4, o2: 0.7 }, STEPS = [0.07, 0.12, 0.185, 0.265, 0.36];
 ORDER.forEach((id, i) => {
   const S = STAGES[id], U = UPGRADES[id], secs = S.goalU / (S.cruise ?? 20);
   if (id !== 'earth') { U.o2.values = AIR.map((k) => Math.round(secs * k)); U.cold.values = HEAT.map((k) => Math.round(secs * k * (S.hot ? 1.2 : 1))); }
   if (S.hot) U.cold.values[0] = Math.round(secs * 0.4); // sin el primer traje solar casi no se aguanta
   if (S.cruise) U.tramp.values[5] = Math.round(U.tramp.values[5] * 1.12); // aquí cada bote recupera menos (sim.js), y a cambio el último nivel llega más lejos
-  for (const k in SHARE) U[k].costs = STEPS.map((x) => Math.round((TOTAL + MORE * i) * SHARE[k] * (S.hot ? STAR[k] : 1) * x / 5) * 5); // en las estrellas, el traje es lo más caro
+  for (const k in SHARE) U[k].costs = STEPS.map((x) => Math.round((i ? TOTAL + MORE * i : FIRST) * SHARE[k] * (S.hot ? STAR[k] : 1) * x / 5) * 5); // en las estrellas, el traje es lo más caro
 });
 export const MAX_LEVEL = 5;
+export const KEEP = 0.6; // parte de las monedas que se salva al morir; bajando a tiempo o llegando, todas
+
+// Qué tiene de distinto cada sitio. `say` se lee la primera vez y al llegar; lo demás lo usa sim.js:
+// wind: deriva hacia un lado (u/s), gust: cada cuántos segundos cambia de sentido, slide y per: cuánto se mueve la lona y en cuánto va y vuelve,
+// slip: cuesta frenar, ring: lo que vale cada aro, many: más aros, turbo: más turbos, magnet: alcance del imán, pulse: oleadas de calor o frío, soft: tope de caída.
+export const RULES = {
+  station: { name: 'Giro', say: 'La estación gira y te arrastra a un lado', wind: 0.9 },
+  moon: { name: 'Paso lunar', say: 'En la Luna, cada aro vale doble', ring: 2 },
+  mars: { name: 'Tormenta de polvo', say: 'Ráfagas de viento: van y vienen', wind: 1.7, gust: 7 },
+  jupiter: { name: 'Chorros de gas', say: 'Hay el doble de turbos: súbete a ellos', turbo: 2 },
+  europa: { name: 'Hielo', say: 'Todo resbala: cuesta frenar', slip: 0.6 },
+  saturn: { name: 'Mil anillos', say: 'Al caer hay muchos más aros', many: 1.5 },
+  titan: { name: 'Aire espeso', say: 'Aquí se cae despacio: aprovecha los aros', soft: 48, many: 1.2 },
+  uranus: { name: 'Planeta tumbado', say: 'La plataforma va de lado a lado', slide: 2.6, per: 11 },
+  titania: { name: 'Eco del cañón', say: 'Resbala, pero cada aro vale doble', slip: 0.65, ring: 2 },
+  neptune: { name: 'Vientos récord', say: 'El viento más fuerte de todos: va a rachas', wind: 2.6, gust: 5 },
+  triton: { name: 'Géiseres', say: 'Los géiseres dan turbo, pero el hielo resbala', turbo: 2, slip: 0.7 },
+  proxima: { name: 'Latidos', say: 'El calor llega a oleadas', pulse: 0.8 },
+  b345: { name: 'Esporas imán', say: 'Lo que brilla viene hacia ti', magnet: 2.6 },
+  k72: { name: 'Gusanos', say: 'Los gusanos mueven el trampolín', slide: 3, per: 8 },
+  t908: { name: 'Marea', say: 'La corriente te lleva, y atrae lo que brilla', wind: 1.4, magnet: 2.2 },
+  z1010: { name: 'Colmena', say: 'Aros dobles en un suelo que resbala', ring: 2, slip: 0.6 },
+  v1: { name: 'Estrella que late', say: 'Oleadas de calor y muchos turbos', pulse: 1, turbo: 2 },
+  g212: { name: 'Lluvia de cristal', say: 'Más aros, y cada uno vale doble', ring: 2, many: 1.5 },
+  n640: { name: 'Isla flotante', say: 'La isla se mueve con el viento', slide: 2.8, per: 12, wind: 1 },
+  romano: { name: 'Viento estelar', say: 'Rachas de viento y oleadas de calor', wind: 2, gust: 6, pulse: 0.8 },
+  r1500: { name: 'Engranajes', say: 'La máquina mueve la lona sin parar', slide: 3.2, per: 7 },
+  q88: { name: 'Luz fría', say: 'La luz atrae lo que brilla y da turbo', magnet: 2.6, turbo: 2 },
+  agujero: { name: 'Sin final', say: 'Te atrae a un lado. Pasada X-2200, no hay final', wind: 1.8, turbo: 1.5 },
+};
+export const ZONE = 100; // cada cuántas unidades hay un sitio nuevo más allá del último
 
 const ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
