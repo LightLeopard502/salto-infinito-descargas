@@ -64,7 +64,7 @@ const show = (id) => { for (const s of ['home', 'shop', 'dress', 'machine', 'alb
 const clearFx = () => { $('frost').style.opacity = $('dark').style.opacity = 0; };
 function demo() { // el personaje bota suave en la portada
   sim = new Sim(lv(), data.stage, () => 0.5); sim.fill = () => {}; sim.rule = {}; sim.cap = data.stage === 'earth' ? 4.5 : 3; sim.airTime = sim.coldTime = Infinity; sim.u = 3;
-  world.setStage(data.stage, lv());
+  world.kid.style = data.style; world.setStage(data.stage, lv()); // siempre con lo que se lleva puesto: la máquina y Vestir enseñan otras cosas
 }
 // Selector de sitio: flechas para el anterior y el siguiente, y el nombre abre la ruta.
 function places() {
@@ -127,7 +127,7 @@ function goalUi(S) { const id = S.next ?? 'x2200', G = $('goal'); $('goalName').
 const topped = (id) => Object.values(data.levels[id]).every((l) => l === MAX_LEVEL); // con todo comprado, desde el primer fallo el juego ayuda un poco
 function begin(stage) {
   mode = 'play'; paused = false; ending = false; acc = 0; mark = 0; endLesson();
-  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = sayT = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
+  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = sayT = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.kid.style = data.style; world.setStage(stage, data.levels[stage]); world.arrive = 0;
   $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null); resume = 0; $('count').hidden = true; later = [];
   if (!data.runs) taught = false; const R = RULES[stage]; if (R) tip(`rule:${stage}`, `${R.name}. ${R.say}`);
 }
@@ -280,7 +280,7 @@ const canPull = () => pool().length > 0 && (data.free > 0 || data.coins >= PRICE
 let luck = Math.random; // las pruebas lo cambian
 let won = null, machineBack = home;
 function machine(back) {
-  if (back) machineBack = back; if (mode !== 'machine') demo();
+  if (back) machineBack = back; if (mode !== 'machine' || won) demo();
   mode = 'machine'; paused = false; clearFx(); won = null; world.noPile(); world.machine?.clear(); show('machine'); drawMachine();
 }
 function drawMachine() {
