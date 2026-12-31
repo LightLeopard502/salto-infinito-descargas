@@ -1,6 +1,7 @@
 // Todos los modelos 3D, hechos solo con bloques. Cada modelo es una lista de cajas
 // [x, y, z, ancho, alto, fondo, color] que se une en una sola malla.
 import * as THREE from '../vendor/three.module.js';
+import { THINGS } from './objetos.js';
 import { WHO, HATS, MARKS } from './looks.js';
 
 const SOLID = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -250,6 +251,7 @@ export const SKY = {
     (g, t, o, e) => { g.children[0].rotation.set(t * 1.1, t * 1.5, 0); e.f.visible = !!o.burn; e.f.rotation.z = Math.atan2(o.vx, -o.vy); e.f.scale.y = 1 + Math.sin(t * 28) * 0.14; },
     (g) => { const f = node(g), M = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }); [[0.9, 0.9, '#e0561f', 0.7], [1.6, 0.6, '#e88a24', 0.65], [2.2, 0.34, '#f2c14a', 0.6]].forEach(([y, w, c, o]) => { const m = new THREE.Mesh(CUBE, M(c, o)); m.position.set(0, y, -0.1); m.scale.set(w, 0.7, w); f.add(m); }); return { f }; }),
 };
+for (const [id, T] of Object.entries(THINGS)) SKY[`thing:${id}`] = prize(T.b, T.glow, 5, 1.5, (g, t) => { g.rotation.set(0, Math.sin(t * 1.8) * 0.7, Math.sin(t * 1.3) * 0.12); });
 
 // ---------- Texturas pixeladas ----------
 function pixels(w, h, draw, repeat) {

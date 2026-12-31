@@ -67,6 +67,7 @@ export class Sim {
     this.cause = null; this.time = 0;
     this.events = [];
     this.objs = [];
+    this.things = []; // piezas que faltan por coger aquí: { n, u } (objetos.js)
     this.resetSky();
   }
 
@@ -101,7 +102,10 @@ export class Sim {
     return true;
   }
 
-  // Dejar de subir antes de tiempo, para volver con aire y calor.
+  // Terminar la partida cuando quieras, con lo que lleves.
+  leave() { if (this.state === 'play') this.die('down'); }
+
+  // Dejar de subir antes de tiempo. Solo en el tutorial.
   drop() {
     if (this.state !== 'play' || this.phase !== 'up' || this.brake) return;
     this.brake = true;
@@ -204,6 +208,7 @@ export class Sim {
     this.hazY = 24 + this.rng() * 16;
     this.packY = toUnits(this.stage, this.stage.hasAir ? 9e3 : 200) + this.rng() * 30;
     this.lane = 0;
+    for (const { n, u } of this.things) this.objs.push({ t: 'thing', n, x: (this.rng() < 0.5 ? -1 : 1) * (1.6 + this.rng() * 2), y: u, r: 0.9 });
   }
 
   // Crea lo que hay por encima hasta la altura `top`.
@@ -260,7 +265,8 @@ export class Sim {
         this.emit('hit', { kind: o.t, x: o.x, y: o.y });
       } else {
         o.gone = true;
-        if (o.t === 'coin') { this.coins++; this.emit('coin', { x: o.x, y: o.y }); }
+        if (o.t === 'thing') { this.things = this.things.filter((p) => p.n !== o.n); this.emit('thing', { n: o.n, x: o.x, y: o.y }); }
+        else if (o.t === 'coin') { this.coins++; this.emit('coin', { x: o.x, y: o.y }); }
         else {
           if (o.t === 'air') this.air = Math.min(1, this.air + this.boost(this.airTime));
           else this.heat = Math.min(1, this.heat + this.boost(this.coldTime));

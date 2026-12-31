@@ -6,12 +6,13 @@ import { SKINS } from './skins.js';
 const OF = Object.fromEntries(ORDER.map((k) => [k, SKINS.filter((id) => WHO[id].place === k)])), GOLD = SKINS.filter((id) => WHO[id].rar === 3);
 const HERE = { earth: 'del patio', station: 'de la estación', moon: 'de la Luna', agujero: 'del agujero negro' };
 export const ofPlace = (k) => HERE[k] ?? `de ${STAGES[k].name}`;
-export const setPay = (k) => OF[k].length * 100 + ORDER.indexOf(k) * 10; // más lejos, más monedas
+export const setPay = (k) => OF[k].length * 130 + ORDER.indexOf(k) * 10; // más lejos, más monedas
 const MILES = [
   { id: 'n10', name: 'Consigue 10 skins', ids: SKINS, need: 10, pay: 300 },
   { id: 'gold1', name: 'Consigue una legendaria', ids: GOLD, need: 1, pay: 200 },
   { id: 'n25', name: 'Consigue 25 skins', ids: SKINS, need: 25, pay: 750 },
   { id: 'n50', name: 'Consigue 50 skins', ids: SKINS, need: 50, pay: 1500 },
+  { id: 'n100', name: 'Consigue 100 skins', ids: SKINS, need: 100, pay: 2500 },
   { id: 'gold', name: 'Consigue todas las legendarias', ids: GOLD, need: GOLD.length, pay: 1000 },
   { id: 'all', name: 'Completa la colección entera', ids: SKINS, need: SKINS.length, pay: 3000 },
 ];

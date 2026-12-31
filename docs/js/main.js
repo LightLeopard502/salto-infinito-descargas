@@ -1,9 +1,10 @@
 import { Sim, STEP } from './sim.js';
 import { World, TOP } from './world.js';
 import { galaxyArt } from './galaxias.js';
+import { THINGS, AT, PRIZE, missing, percent, thingIcon } from './objetos.js';
 import { STAGES, ORDER, GALAXIES, typeOf, galaxyDist, UPGRADES, MAX_LEVEL, holdOf, LANDMARKS, TAP, fmt, fmtInt, gravityText, gravityVs, toMetres, toUnits, airUse, coldUse } from './config.js';
 import { WHO, HATS, MARKS, DYES } from './looks.js';
-import { SKINS, RARITY, PRICE, draw } from './skins.js';
+import { SKINS, RARITY, PRICE, COIN_ODDS, drawCoins, draw } from './skins.js';
 import { SEASONS } from './seasons.js';
 import BUILD from './build.js';
 import { watch } from './gate.js';
@@ -91,7 +92,7 @@ function stop(id) {
   const S = STAGES[id], open = data.open.includes(id), best = data.best[id], prev = ORDER[ORDER.indexOf(id) - 1], li = document.createElement('li'), b = document.createElement('button');
   li.className = open ? (S.next && data.open.includes(S.next) ? '' : 'far') : 'off'; b.dataset.stage = id; b.disabled = !open; if (id === data.stage) b.setAttribute('aria-current', 'true');
   b.innerHTML = `<span><b>${S.name}</b><small class="${best ? 'rec' : ''}">${!open ? `Llega saltando desde ${STAGES[prev].place}` : best ? `Récord ${fmt(best)}` : 'Sin récord todavía'}</small><small class="grav">${typeOf(S)} · ${gravityText(S)}${id === data.stage ? `<br>${gravityVs(S)}` : ''}</small></span>${!open ? icon('lock') : best >= S.metres ? icon('ok') : ''}`;
-  b.prepend(globes[id] ??= globe(id)); li.append(b); return li;
+  if (open) b.querySelector('span').append(piecesOf(id)); b.prepend(globes[id] ??= globe(id)); li.append(b); return li;
 }
 function drawMap() { // galaxias de lejos a cerca; la desplegada enseña sus sitios, que se leen de abajo arriba
   const L = $('stops'); L.replaceChildren();
@@ -122,13 +123,13 @@ const goals = {};
 function goalUi(S) { const id = S.next ?? 'x2200', G = $('goal'); $('goalName').textContent = S.goalName; $('goalM').textContent = fmt(S.metres); G.querySelector('canvas')?.remove(); G.append(goals[id] ??= globe(id)); }
 function begin(stage) {
   mode = 'play'; paused = false; ending = false; acc = 0; mark = 0; endLesson();
-  sim = new Sim(data.levels[stage], stage); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
-  $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; pickFoe(stage); show(null);
+  sim = new Sim(data.levels[stage], stage); sim.things = missing(data, stage).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.setStage(stage, data.levels[stage]); world.arrive = 0;
+  $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null);
 }
 
 // ---------- Tutorial: se aprende jugando. El tiempo se frena hasta que haces cada cosa. ----------
 let lesson = null; // { step, slow, t, ... }
-function learn() { begin('earth'); sim.lesson = true; sim.airTime = sim.coldTime = 1e9; sim.fill = () => {}; lesson = { step: '', t: 0, taps: 0, moved: 0, slow: 1 }; document.body.classList.add('teach'); $('skip').hidden = false; teach('tap', 'Toca justo cuando el marco se cierre', 'tap'); }
+function learn() { begin('earth'); sim.lesson = true; sim.things = []; sim.resetSky(); sim.airTime = sim.coldTime = 1e9; sim.fill = () => {}; lesson = { step: '', t: 0, taps: 0, moved: 0, slow: 1 }; document.body.classList.add('teach'); $('skip').hidden = false; teach('tap', 'Toca justo cuando el marco se cierre', 'tap'); }
 function teach(step, text, hand) {
   lesson.step = step; lesson.t = 0; lesson.o = null; $('lesson').hidden = !text; $('lessonText').textContent = text; $('hand').hidden = !hand; $('hand').className = hand || '';
   $('tanks').classList.toggle('point', step === 'bars'); $('drop').classList.toggle('point', step === 'drop');
@@ -141,8 +142,8 @@ function lessonTick(dt) { // devuelve a qué velocidad va el tiempo
   if (L.step === 'soar') teach('slide', 'Desliza el dedo para moverte', 'slide');
   if (L.step === 'slide') { if (L.moved > 4) teach('good', 'Coge todo lo que brilla: monedas, aire y calor'); return 0.3; }
   if (L.step === 'good') { if (!L.o) put('air', s.x > 0 ? -2.4 : 2.4, 1.3); if (L.o.gone) teach('bad', 'Lo que no brilla, esquívalo: te frena'); else if (L.o.y < s.u - 2) L.o = null; return 0.5; }
-  if (L.step === 'bad') { if (!L.o) put('bird', s.x, 0.6); if (Math.abs(L.o.x - s.x) > 1.6 && L.o.y < s.u + 9) L.ok = true; if (L.o.y < s.u - 0.5) { if (Math.abs(L.o.x - s.x) > 1.2) teach('bars', 'Azul es aire y naranja es calor. Si se acaban, pierdes'); else { L.o = null; $('lessonText').textContent = '¡Casi! Apártate del pájaro'; } } return 0.5; }
-  if (L.step === 'bars') { if (L.t > 4) teach('drop', 'Pulsa Bajar para volver y recargarte'); return 0.15; }
+  if (L.step === 'bad') { if (!L.o) put('bird', s.x, 0.6); if (Math.abs(L.o.x - s.x) > 1.6 && L.o.y < s.u + 9) L.ok = true; if (L.o.y < s.u - 0.5) { if (Math.abs(L.o.x - s.x) > 1.2) teach('bars', 'Azul es aire y naranja es calor. Si se acaban, pierdes. Cada bote los recarga'); else { L.o = null; $('lessonText').textContent = '¡Casi! Apártate del pájaro'; } } return 0.5; }
+  if (L.step === 'bars') { if (L.t > 4) teach('drop', 'Pulsa Bajar cuando quieras acabar: te quedas las monedas'); return 0.15; }
   if (L.step === 'drop') return s.brake ? 1 : 0.12;
   return 1;
 }
@@ -242,18 +243,23 @@ const pool = () => SKINS.filter((id) => data.open.includes(WHO[id].place) && !da
 const mine = () => SKINS.filter((id) => data.owned.includes(`who:${id}`)).length;
 // Llegar a un sitio por primera vez regala una tirada (`free`); `given` recuerda cuáles la han dado ya.
 const canPull = () => pool().length > 0 && (data.free > 0 || data.coins >= PRICE), freeText = () => (data.free > 1 ? `Gratis ×${data.free}` : 'Tirada gratis');
+let luck = Math.random; // las pruebas lo cambian
 let won = null, machineBack = home;
 function machine(back) {
   if (back) machineBack = back; if (mode !== 'machine') demo();
-  mode = 'machine'; paused = false; clearFx(); won = null; world.machine?.clear(); show('machine'); drawMachine();
+  mode = 'machine'; paused = false; clearFx(); won = null; world.noPile(); world.machine?.clear(); show('machine'); drawMachine();
 }
 function drawMachine() {
   const n = pool().length, all = mine() === SKINS.length, busy = !!world.machine?.busy, next = ORDER.find((k) => !data.open.includes(k));
-  $('machineCoins').textContent = fmtInt(data.coins); $('pullBox').hidden = busy || !!won; $('prize').hidden = busy || !won; $('skipPull').hidden = !busy; $('machineBack').hidden = busy;
+  $('machineCoins').textContent = fmtInt(data.coins - (busy && won?.n || 0)); $('pullBox').hidden = busy || !!won; $('prize').hidden = busy || !won; $('skipPull').hidden = !busy; $('machineBack').hidden = busy;
   $('left').textContent = all ? '¡Colección completa! Ya no queda ninguna.' : n ? `${n === 1 ? 'Queda 1 skin' : `Quedan ${n} skins`} por sacar en tus sitios` : `Las tienes todas hasta aquí. Llega a ${STAGES[next].place} para que salgan más.`;
   $('pull').disabled = !canPull(); $('pull').innerHTML = !n ? 'Vacía' : data.free ? freeText() : data.coins >= PRICE ? `Tirar ${icon('coin')}${PRICE}` : `Faltan ${icon('coin')}${fmtInt(PRICE - data.coins)}`;
   $('toAlbum').innerHTML = `${icon('book')}${mine()}/${SKINS.length}`; const due = owed(data), sum = due.reduce((n, f) => n + f.pay, 0); $('toAlbum').classList.toggle('hot', due.length > 0);
-  if (won) {
+  $('prizeWear').hidden = !!won?.n; $('prize').classList.toggle('cash', !!won?.n);
+  if (won?.n) { // monedas
+    $('prizeRar').textContent = won.n >= 600 ? '¡Premio gordo!' : 'Monedas'; $('prizeRar').style.setProperty('--rar', RARITY[won.rar].color); $('prizeName').innerHTML = `${icon('coin')}+${fmtInt(won.n)}`; $('prizeFrom').textContent = 'Esta vez, monedas. Las skins te siguen esperando.';
+    $('prizeDone').hidden = true; $('prizeMore').innerHTML = canPull() ? data.free ? 'Otra gratis' : `Otra ${icon('coin')}${PRICE}` : 'Seguir';
+  } else if (won) {
     const S = WHO[won], r = RARITY[S.rar], on = data.style.who === won; $('prizeRar').textContent = r.name; $('prizeRar').style.setProperty('--rar', r.color); $('prizeName').textContent = S.name; const set = feats(data).find((f) => f.place === S.place), of = ofPlace(S.place); $('prizeFrom').textContent = `${of[0].toUpperCase()}${of.slice(1)}: ${set.have} de ${set.need}`;
     $('prizeDone').hidden = !due.length; $('prizeDone').innerHTML = `${due.length > 1 ? 'Logros conseguidos' : due[0]?.place ? '¡Colección completa!' : 'Logro conseguido'} ${icon('coin')}+${fmtInt(sum)}`;
     $('prizeWear').disabled = on; $('prizeWear').textContent = on ? 'Puesta' : 'Ponérsela'; $('prizeMore').innerHTML = canPull() ? data.free ? 'Otra gratis' : `Otra ${icon('coin')}${PRICE}` : 'Seguir';
@@ -261,10 +267,10 @@ function drawMachine() {
 }
 function pull() {
   const ids = pool(); if (mode !== 'machine' || world.machine.busy || !canPull()) return; unlock();
-  const id = draw(ids), S = WHO[id]; if (data.free > 0) data.free--; else data.coins -= PRICE; data.owned.push(`who:${id}`); save(data); // se guarda antes de la animación: cerrar la app no pierde el premio
-  won = id; world.machine.play(RARITY[S.rar].color, S.rar, (e) => {
+  const cash = drawCoins(luck), id = cash ? null : draw(ids), S = cash ?? WHO[id]; if (data.free > 0) data.free--; else data.coins -= PRICE; if (cash) data.coins += cash.n; else data.owned.push(`who:${id}`); save(data); // se guarda antes de la animación: cerrar la app no pierde el premio
+  won = cash ?? id; world.noPile(); world.machine.play(RARITY[S.rar].color, S.rar, (e) => {
     if (e === 'pull') { sfx.hit(); buzz(30); } if (e === 'drop') sfx.coin(); if (e.startsWith('hop')) { sfx.launch(e === 'hop2' ? 'perfect' : 'good'); buzz(20); }
-    if (e === 'open') { world.prize(id); if (S.rar > 1) { sfx.win(); buzz([40, 60, 120]); } else { sfx.buy(); buzz(50); } } if (e === 'end') drawMachine();
+    if (e === 'open') { if (cash) world.coinPrize(S.rar); else world.prize(id); if (S.rar > 1) { sfx.win(); buzz([40, 60, 120]); } else { sfx.buy(); buzz(50); } } if (e === 'end') drawMachine();
   }); drawMachine();
 }
 const wearSkin = wearWho;
@@ -275,7 +281,7 @@ click('toAlbum', album); click('prizeDone', album); click('albumBack', () => mac
 let pageT = 0;
 function album() { // todas las skins por sitios; las que faltan, en silueta
   mode = 'album'; paused = false; show('album'); $('albumN').textContent = `${mine()}/${SKINS.length}`; const P = $('pages'), jobs = []; P.replaceChildren(); clearTimeout(pageT);
-  P.insertAdjacentHTML('beforeend', `<p id="odds">${RARITY.map((r) => `<b style="color:${r.color}">${r.name}</b> ${r.w} %`).join(' · ')}. Nunca te toca una repetida.</p>`);
+  P.insertAdjacentHTML('beforeend', `<p id="odds">${RARITY.map((r) => `<b style="color:${r.color}">${r.name}</b> ${r.w} %`).join(' · ')}. Nunca te toca una repetida. El ${COIN_ODDS} % de las veces salen monedas, de 60 a 1.500.</p>`);
   const F = feats(data); $('albumCoins').textContent = fmtInt(data.coins);
   P.insertAdjacentHTML('beforeend', `<h3>Logros</h3><ul id="feats">${F.filter((f) => !f.place).sort((a, b) => b.ready - a.ready || a.paid - b.paid).map((f) => `<li class="${f.paid ? 'paid' : ''}"><span>${f.name}<i><u style="width:${f.have / f.need * 100}%"></u></i></span>${payOf(f)}</li>`).join('')}</ul>`);
   for (const k of [...ORDER].sort((a, b) => F.find((f) => f.place === b)?.ready - F.find((f) => f.place === a)?.ready)) { // lo que se puede recoger, primero
@@ -294,10 +300,20 @@ $('pages').addEventListener('click', (e) => { const f = e.target.closest('[data-
 
 const undress = () => { world.kid.style = data.style; home(); };
 
+// Piezas de cada sitio: se guardan al cogerlas. Al llegar al 100 % se paga una vez.
+function found(n) {
+  const id = sim.stage.id, T = THINGS[id], has = (data.finds[id] ??= []); if (!has.includes(n)) has.push(n);
+  sfx.win(); buzz([30, 40, 80]); say(`${T.name}: ${has.length} de ${AT.length}`, 'gold', 2); if (fullStage(id)) say(`¡${STAGES[id].name} al 100 %!`, 'gold', 2.6); save(data);
+}
+function fullStage(id) { if (data.done.includes(id) || percent(data, id) < 100) return 0; data.done.push(id); data.coins += PRIZE(id); data.free++; fulls.push(id); return PRIZE(id); }
+let fulls = []; // completados en esta partida, para contarlo al acabar
+const fullText = () => (fulls.length ? `¡${STAGES[fulls[0]].name} al 100 %! +${PRIZE(fulls[0])} monedas y una tirada gratis` : '');
+function piecesOf(id) { const d = document.createElement('span'), left = missing(data, id); d.className = 'pieces'; AT.forEach((_, i) => d.append(thingIcon(id, !left.includes(i)))); const b = document.createElement('b'); b.textContent = `${percent(data, id)} %`; b.className = percent(data, id) === 100 ? 'full' : ''; d.append(b); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${THINGS[id].name}: ${AT.length - left.length} de ${AT.length}. ${percent(data, id)} por ciento`); return d; }
+
 function finish() {
   const S = sim.stage, m = sim.maxMetres - S.baseM, record = m > data.best[S.id]; data.runs++; data.coins += sim.coins; if (record) data.best[S.id] = m; const beat = duels(S.id); tally(); save(data); schedule(data); sync();
   mode = 'over'; setWind(0); clearFx();
-  $('cause').textContent = { torn: 'Traje roto', cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín' }[sim.cause];
+  $('cause').textContent = { torn: 'Traje roto', cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín', down: 'Has bajado' }[sim.cause]; $('cause').classList.toggle('red', sim.cause !== 'down');
   $('reached').textContent = fmt(m);
   $('record').textContent = record ? `¡Récord en ${S.place}!` : `Récord en ${S.place}: ${fmt(data.best[S.id])}`; $('record').classList.toggle('new', record);
   $('won').textContent = `+${fmtInt(sim.coins)}`; $('total').textContent = fmtInt(data.coins);
@@ -305,7 +321,7 @@ function finish() {
   $('next').textContent = sim.cause === 'torn' ? 'La presión ha roto el traje. El siguiente aguanta más arriba.' : nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : `Siguiente parada: ${sim.stage.goal}`;
   if (S.hot && !data.levels[S.id].cold) $('next').textContent = `Necesitas el ${UPGRADES[S.id].cold.names[1].toLowerCase()}: ${UPGRADES[S.id].cold.costs[0]} monedas en el Taller`;
   if (beat) $('next').textContent = `¡Has superado a ${beat.names}!${beat.pay ? ` +${beat.pay} monedas` : ''}`; else if (foe) $('next').textContent = `Te faltan ${fmt(Math.max(1, foe.m - m))} para alcanzar a ${foe.name}`;
-  $('retar').hidden = !record; drawDone();
+  if (fulls.length) $('next').textContent = fullText(); $('pieces').replaceChildren(piecesOf(S.id)); $('retar').hidden = !record; drawDone();
   $('rA').textContent = S.name; $('rB').textContent = S.goalName;
   $('rMe').style.left = pc(m); $('rFill').style.width = pc(m); $('rBest').style.left = pc(data.best[S.id]);
   $('toShop').classList.toggle('hot', canBuy());
@@ -313,9 +329,9 @@ function finish() {
 }
 function arrived() {
   const to = sim.stage.next, first = !data.open.includes(to), prize = first ? 100 : 20; let beat = null;
-  data.coins += sim.coins + prize; data.runs++; data.best[sim.stage.id] = sim.stage.metres; beat = duels(sim.stage.id); tally();
+  data.coins += sim.coins + prize; data.runs++; data.best[sim.stage.id] = sim.stage.metres; beat = duels(sim.stage.id); tally(); fullStage(sim.stage.id); $('arrPieces').replaceChildren(piecesOf(sim.stage.id)); $('arrPieces').prepend(`${sim.stage.name}: `);
   if (first) data.open = ORDER.filter((k) => k === to || data.open.includes(k)); data.stage = to; const gift = first && !data.given.includes(to); if (gift) { data.given.push(to); data.free++; } $('arrFree').hidden = !gift; save(data); sync();
-  $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}${beat ? `\n¡Has superado a ${beat.names}!` : ''}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
+  $('arrTitle').textContent = STAGES[to].arrive; const G = GALAXIES.find((g) => g.id === STAGES[to].gal); $('arrG').textContent = `${G.stops[0] === to ? `Nueva galaxia: ${G.name}\n` : ''}${gravityText(STAGES[to])}\n${gravityVs(STAGES[to])}${beat ? `\n¡Has superado a ${beat.names}!` : ''}${fulls.length ? `\n${fullText()}` : ''}`; $('playMoon').textContent = `A por ${STAGES[to].goal}`;
   $('flash').className = 'go'; sfx.win(); buzz([40, 60, 120]); setWind(0);
   setTimeout(() => { mode = 'arrived'; clearFx(); demo(); world.camY = 2.6; world.home = 1; world.trampIn = 0; $('bonus').textContent = `+${fmtInt(prize + (beat?.pay ?? 0))}`; show('arrived'); }, 450);
   setTimeout(() => { $('flash').className = ''; }, 1500);
@@ -458,7 +474,8 @@ function hud(dt) {
   $('me').style.transform = `translateY(-${Math.min(100, sim.u / S.goalU * 100)}%)`;
   bestU ??= toUnits(S, data.best[S.id]);
   $('bestMark').style.transform = `translateY(-${Math.min(100, bestU / S.goalU * 100)}%)`; $('bestMark').hidden = !bestU; $('foe').hidden = !foe; if (foe) $('foe').style.transform = `translateY(-${Math.min(100, foe.u / S.goalU * 100)}%)`;
-  $('drop').hidden = lesson ? lesson.step !== 'drop' : !(sim.phase === 'up' && sim.u > 25 && !sim.brake); if (lesson) for (const id of ['air', 'heat']) $(id).classList.toggle('on', lesson.step === 'bars' || lesson.step === 'drop');
+  for (const [i, el] of [...$('thingMarks').children].entries()) { el.hidden = !sim.things.some((p) => p.n === i); el.style.transform = `translateY(-${AT[i] * 100}%)`; }
+  $('drop').hidden = lesson ? lesson.step !== 'drop' : !(sim.state === 'play' && sim.u > (sim.phase === 'up' ? 25 : 90)); if (lesson) for (const id of ['air', 'heat']) $(id).classList.toggle('on', lesson.step === 'bars' || lesson.step === 'drop');
   // Aro para acertar el momento del salto
   const eta = sim.eta(), ring = $('ring'), on = sim.state === 'play' && (eta < 0.95 || sim.phase === 'contact') && sim.tapErr === null;
   ring.hidden = !on;
@@ -492,12 +509,13 @@ function handle(e) {
   if (e.type === 'coin') { sfx.coin(); const c = $('runCoins'); c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); }
   if (e.type === 'pack') { sfx.pack(); }
   if (e.type === 'hit') { sfx.hit(); buzz(80); say('Traje dañado', 'bad', 1.2); }
+  if (e.type === 'thing') found(e.n);
   if (e.type === 'torn') { sfx.hit(); buzz([50, 30, 50]); say('¡El traje se rompe!', 'bad', 1.4); }
   if (e.type === 'launch') {
     sfx.launch(e.q); buzz(e.q === 'perfect' ? 35 : 15);
     if (!lesson || e.q !== 'none') say({ perfect: e.combo > 1 ? `¡Clavado x${e.combo}!` : '¡Clavado!', good: 'Bien', early: 'Pronto', none: 'Sin impulso' }[e.q], e.q === 'perfect' ? 'gold' : e.q === 'good' ? 'good' : 'bad', 0.9);
   }
-  if (e.type === 'dead') { sfx.dead(); buzz([60, 40, 160]); ending = true; endT = e.cause === 'fall' ? 1.1 : 1.6; $('ring').hidden = true; $('drop').hidden = true; }
+  if (e.type === 'dead') { if (e.cause === 'down') buzz(20); else { sfx.dead(); buzz([60, 40, 160]); } ending = true; endT = { fall: 1.1, down: 0.7 }[e.cause] ?? 1.6; $('ring').hidden = true; $('drop').hidden = true; }
   if (e.type === 'arrived') arrived();
 }
 
@@ -529,20 +547,23 @@ function loop(now) {
 
 // ---------- Controles ----------
 const pointers = new Map();
+const SHOWN = ['shop', 'dress', 'machine']; // aquí el dedo gira lo que se ve en el escaparate
 $('touch').addEventListener('pointerdown', (e) => {
+  if (SHOWN.includes(mode)) { unlock(); if (pointers.size) return; pointers.set(e.pointerId, e.clientX); world.grab(); try { $('touch').setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ } return; }
   if (mode !== 'play' || paused) return; unlock();
   pointers.set(e.pointerId, e.clientX); try { $('touch').setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ }
   sim.tap();
 });
 $('touch').addEventListener('pointermove', (e) => {
+  if (SHOWN.includes(mode) && pointers.has(e.pointerId)) { world.twist((e.clientX - pointers.get(e.pointerId)) / innerWidth * Math.PI * 2); pointers.set(e.pointerId, e.clientX); return; }
   if (!pointers.has(e.pointerId) || mode !== 'play' || paused) return;
   const dx = (e.clientX - pointers.get(e.pointerId)) / world.unitPx * 1.35; if (lesson) lesson.moved += Math.abs(dx); sim.steer(dx); pointers.set(e.pointerId, e.clientX);
 });
-for (const t of ['pointerup', 'pointercancel']) $('touch').addEventListener(t, (e) => pointers.delete(e.pointerId));
+for (const t of ['pointerup', 'pointercancel']) $('touch').addEventListener(t, (e) => { pointers.delete(e.pointerId); world.release(); });
 addEventListener('keydown', (e) => {
   if (mode !== 'play') return;
   if (e.key === 'ArrowLeft') sim.steer(-0.7); else if (e.key === 'ArrowRight') sim.steer(0.7);
-  else if (e.key === ' ' && !e.repeat) { e.preventDefault(); sim.tap(); } else if (e.key === 'ArrowDown') sim.drop(); else if (e.key === 'Escape') pause(!paused);
+  else if (e.key === ' ' && !e.repeat) { e.preventDefault(); sim.tap(); } else if (e.key === 'ArrowDown' && !lesson && !$('drop').hidden) sim.leave(); else if (e.key === 'Escape') pause(!paused);
 });
 function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; pointers.clear(); setWind(0); show(p ? 'pause' : null); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); schedule(data); } else { if (mode === 'home') home(); if (mode === 'today') today(); if (refused && allowed()) window.permiso(true); } sleep(document.hidden); });
@@ -554,7 +575,7 @@ addEventListener('resize', () => { world.resize(); if (paused) world.frame(sim, 
 click('play', start); click('again', start); click('playMoon', start);
 click('homeShop', () => shop(home)); click('toShop', () => shop(backOver));
 click('shopBack', () => shopBack()); click('shopPlay', start);
-click('drop', () => { sim.drop(); if (lesson?.step === 'drop') teach('fall', 'Cae dentro de la lona'); });
+click('drop', () => { if (!lesson) return sim.leave(); sim.drop(); if (lesson.step === 'drop') teach('fall', 'Cae dentro de la lona'); });
 click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', learn); click('readyGo', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', () => pause(false));
 click('quit', () => { if (lesson) endLesson(); else { data.coins += sim.coins; tally(false); } save(data); paused = false; home(); }); click('toHome', home);
 for (const el of document.querySelectorAll('.gift')) el.addEventListener('click', () => { data.coins += 500; save(data); sfx.coin(); if (mode === 'machine') drawMachine(); else drawShop(); });
@@ -611,5 +632,5 @@ if (BUILD?.web) {
 }
 click('installOk', () => { data.noTip = true; save(data); $('install').hidden = true; taken(); });
 taken(); sync();
-window.juego = { finish, today, duel, get foe() { return foe; }, get sim() { return sim; }, get lesson() { return lesson; }, machine, album, pull, learn, dress, data, world, advance, start, home, shop, pause: (p) => { paused = p; } }; // para pruebas
+window.juego = { set luck(f) { luck = f; }, finish, today, duel, get foe() { return foe; }, get sim() { return sim; }, get lesson() { return lesson; }, machine, album, pull, learn, dress, data, world, advance, start, home, shop, pause: (p) => { paused = p; } }; // para pruebas
 requestAnimationFrame((n) => { last = n; loop(n); });

@@ -6,6 +6,7 @@ import { galaxyArt, FAR_SKY } from './galaxias.js';
 import { makeMoonland, makeFlyby } from './moons.js';
 import { makeMachine } from './machine.js';
 import { WHO } from './looks.js';
+import { THINGS } from './objetos.js';
 import { LOOK, seasonOf, dressYard, makeKeepsake, makeGarland } from './seasons.js';
 import { CONTACT, FIELD, FLYBY, GALAXIES, ORDER, STAGES } from './config.js';
 
@@ -59,6 +60,7 @@ const SCENE = {
   q88: { A: 'q88', B: 'r1500', C: 'agujero', airA: '#4af0c8', airB: '#e0a868', airC: '#ff9a3a', halo: 0, fog: '#142844' },
   agujero: { A: 'agujero', B: 'q88', C: 'x2200', airA: '#ff9a3a', airB: '#4af0c8', airC: '#e6b23a', halo: 0, fog: '#1c1018' },
 };
+const SPIN = 0.55; // vueltas del escaparate, en radianes por segundo
 const RING = { saturn: 1, uranus: 2, agujero: 3 }, WEATHER = 70;
 
 const SKY_FRAG = /* glsl */`
@@ -201,6 +203,7 @@ export class World {
   on(e, sim) {
     const y = sim.u + TOP;
     if (e.type === 'coin') this.burst(e.x, e.y + TOP, '#ffd84a', 6, 4);
+    if (e.type === 'thing') this.burst(e.x, e.y + TOP, THINGS[sim.stage.id].glow, 26, 8, 0.2);
     if (e.type === 'pack') this.burst(e.x, e.y + TOP, e.kind === 'air' ? '#7be3ff' : sim.stage.hot ? '#ffffff' : '#ff8a6a', 14, 6, 0.16);
     if (e.type === 'hit') { this.burst(e.x, e.y + TOP, '#ffffff', 16, 8, 0.18); this.shake = 0.5; this.spinV = (sim.x > e.x ? -1 : 1) * 7; this.kid.mood('ouch'); }
     if (e.type === 'apex' || e.type === 'touch') this.kid.mood('');
@@ -219,7 +222,7 @@ export class World {
     for (const k in this.pools) this.pools[k].n = 0;
     if (sim) for (const o of sim.objs) {
       if (o.gone || Math.abs(o.y + TOP - this.camY) > this.view * 0.62) continue;
-      const kind = o.t === 'bird' && this.season === 'otoño' ? 'bat' : o.t === 'heat' && sim.stage.hot ? 'cool' : o.t, p = this.pools[kind] ??= { n: 0, all: [] };
+      const kind = o.t === 'bird' && this.season === 'otoño' ? 'bat' : o.t === 'heat' && sim.stage.hot ? 'cool' : o.t === 'thing' ? `thing:${sim.stage.id}` : o.t, p = this.pools[kind] ??= { n: 0, all: [] };
       let g = p.all[p.n];
       if (!g) { g = SKY[kind](); p.all.push(g); this.scene.add(g); }
       p.n++; g.visible = true; g.position.set(o.x, o.y + TOP, 0); g.userData.tick(t, o);
@@ -242,7 +245,8 @@ export class World {
     // --- Personaje
     if (dead) {
       this.deadT += dt;
-      if (sim.cause === 'fall') { py = 0.42; this.spin = lerp(this.spin, Math.sign(x) * -1.5, Math.min(1, dt * 14)); }
+      if (sim.cause === 'down') { this.deadV = Math.max(-26, this.deadV - 60 * dt); this.deadY = Math.max(0, this.deadY + this.deadV * dt); py = this.deadY + TOP; this.spin = lerp(this.spin, 0, Math.min(1, dt * 8)); }
+      else if (sim.cause === 'fall') { py = 0.42; this.spin = lerp(this.spin, Math.sign(x) * -1.5, Math.min(1, dt * 14)); }
       else { this.deadV = Math.max(-14, this.deadV - 14 * dt); this.deadY = Math.max(-TOP + 1, this.deadY + this.deadV * dt); py = this.deadY + TOP; this.spin += dt * 1.1; }
     } else if (this.flip) {
       this.flip.t += dt; const k = Math.min(1, this.flip.t / this.flip.T);
@@ -258,7 +262,7 @@ export class World {
     let arm = up * 2.9 + down * 2.2 + float * (1.3 + sw * 0.25), leg = up * 0.08 + down * 0.35 + float * 0.3;
     if (down > 0.3 && !dead) arm += Math.sin(t * 16) * 0.22 * down * (sim.stage.hasAir ? 1 : 0.2);
     if (crouch) arm = lerp(1.6, 0.4, crouch);
-    if (dead) { arm = sim.cause === 'cold' || sim.cause === 'torn' ? 0.35 : 1.9; leg = 0.25; }
+    if (dead && sim.cause !== 'down') { arm = sim.cause === 'cold' || sim.cause === 'torn' ? 0.35 : 1.9; leg = 0.25; }
     arm = lerp(arm, 0.7, tuck);
     K.armL.rotation.z = -arm; K.armR.rotation.z = arm; K.legL.rotation.z = -leg; K.legR.rotation.z = leg;
     K.legL.rotation.x = -tuck * 2 - crouch * 0.9 - (dead ? 0 : float * 0.4 * (1 + sw)); K.legR.rotation.x = -tuck * 2 - crouch * 0.9 - (dead ? 0 : float * 0.4 * (1 - sw));
@@ -301,12 +305,12 @@ export class World {
 
   // Escaparate del taller: enseña el nivel elegido, comprado o no.
   preview(cat, level, levels) {
-    this.pv = { cat, pop: 0, t: this.pv?.cat === cat ? this.pv.t : 0 };
+    if (this.pv?.cat !== cat) this.dial.a = -0.35; this.pv = { cat, pop: 0 };
     const n = ORDER.indexOf(this.stage); this.kid.plain = true;
     if (cat === 'tramp') this.tramp.look(n * 6 + level); else this.kid.suit(n * 5 + (cat === 'cold' ? level : levels.cold), n * 5 + (cat === 'o2' ? level : levels.o2));
   }
   // Vestuario: `bare` quita el casco para ver la cara.
-  dress(style, levels, bare) { const n = ORDER.indexOf(this.stage); this.kid.plain = false; this.kid.style = style; this.pv = { cat: 'cold', pop: 0, t: this.pv?.t ?? 0, face: bare }; this.kid.suit(n * 5 + levels.cold, n * 5 + levels.o2, bare); }
+  dress(style, levels, bare) { const n = ORDER.indexOf(this.stage); this.kid.plain = false; this.kid.style = style; this.pv = { cat: 'cold', pop: 0 }; this.kid.suit(n * 5 + levels.cold, n * 5 + levels.o2, bare); }
   // Miniatura de una cabeza, dibujada una vez y guardada como imagen.
   portrait(style) {
     const N = 60, K = this.kid, keep = K.style, was = this.scene.children.map((c) => c.visible), rt = this.rt ??= new THREE.WebGLRenderTarget(N, N), cam = this.pcam ??= new THREE.PerspectiveCamera(17, 1, 0.1, 60);
@@ -322,6 +326,7 @@ export class World {
   showDecor() { for (const k in this.decors) this.decors[k].visible = k === this.stage; }
   // `room`: 'shop' (taller y vestuario), 'machine' (la Botadora) o null (al aire libre)
   openShop(room) {
+    if (room !== 'machine' && this.pile) this.noPile();
     if (room === (this.room ?? null)) return; this.room = room; const on = !!room;
     if (room === 'machine' && !this.machine) { this.machine = makeMachine(); this.scene.add(this.machine.root); }
     if (this.machine) { this.machine.root.visible = room === 'machine'; this.machine.clear(); }
@@ -332,14 +337,29 @@ export class World {
     if (!on) { this.showDecor(); this.kid.root.scale.setScalar(1); }
   }
   // Viste al personaje que ha tocado, sin casco ni tanques, para el momento del premio
-  prize(who) { this.kid.plain = false; this.kid.style = { who, hat: 'no', mark: 'no', c: [null, null, null] }; this.kid.mood(''); this.kid.suit(0, 0, true); }
+  // Premio en monedas: un montón que gira en la lona, más grande cuanto mejor es
+  coinPrize(rar) {
+    this.noPile(); this.pile = new THREE.Group(); this.scene.add(this.pile);
+    const n = 3 + rar * 2; for (let i = 0; i < n; i++) { const g = SKY.coin(); g.userData.o = { y: i * 1.7 }; g.scale.setScalar(0.9); const row = i % 3 - 1; g.position.set(row * 0.78 * (i < 3 || n > 5 ? 1 : 0.6), Math.floor(i / 3) * 0.86 + (row ? 0 : 0.12), -Math.abs(row) * 0.1); this.pile.add(g); }
+  }
+  noPile() { if (this.pile) this.scene.remove(this.pile); this.pile = null; }
+  // Giro del escaparate: solo da vueltas; con el dedo se mueve donde quieras y al soltar sigue con ese impulso
+  get dial() { return (this.dl ??= { a: 0, v: SPIN, held: false, moved: 0 }); }
+  grab() { const d = this.dial; d.held = true; d.v = d.moved = 0; }
+  twist(da) { const d = this.dial; if (d.held) { d.a += da; d.moved += da; } }
+  release() { this.dial.held = false; }
+  turned(dt) {
+    const d = this.dial; if (!dt) return d.a;
+    if (d.held) { d.v = lerp(d.v, Math.max(-9, Math.min(9, d.moved / dt)), 0.4); d.moved = 0; } else { d.v = lerp(d.v, SPIN, 1 - Math.exp(-dt * 2.2)); d.a += d.v * dt; } return d.a;
+  }
+  prize(who) { this.noPile(); this.kid.plain = false; this.kid.style = { who, hat: 'no', mark: 'no', c: [null, null, null] }; this.kid.mood(''); this.kid.suit(0, 0, true); }
   machineFrame(dt, t) {
     const K = this.kid, M = this.machine, a = this.cam.aspect, view = Math.max(8.4, 4.15 / a), D = view / 2 / Math.tan(Math.PI / 8); this.hideLands(); M.tick(t, dt);
-    this.tramp.root.visible = false; K.root.visible = M.open; if (M.open) {
-      this.turn = (this.turn ?? 0) + dt; const air = Math.min(1, (M.kidY - 0.62) * 1.6), wave = Math.sin(t * 7) * 0.3;
-      K.root.position.set(0, M.kidY, 1.55); K.root.scale.setScalar(1.12); K.spin.rotation.set(0, 0, 0); K.body.scale.set(1, 1, 1); K.body.rotation.y = Math.sin(this.turn * 1.1) * 0.75; K.head.rotation.set(0, 0, 0);
+    this.tramp.root.visible = false; K.root.visible = M.open && !this.pile; if (this.pile) { this.pile.visible = M.open; this.pile.position.set(0, M.kidY + 0.75, 1.6); this.pile.rotation.y = this.turned(M.open ? dt : 0); this.pile.children.forEach((g) => g.userData.tick(t, g.userData.o)); } if (M.open) {
+      if (!this.pile) this.turned(dt); const air = Math.min(1, (M.kidY - 0.62) * 1.6), wave = Math.sin(t * 7) * 0.3;
+      K.root.position.set(0, M.kidY, 1.55); K.root.scale.setScalar(1.12); K.spin.rotation.set(0, 0, 0); K.body.scale.set(1, 1, 1); K.body.rotation.y = this.dial.a; K.head.rotation.set(0, 0, 0);
       K.armL.rotation.set(0, 0, -0.25 - air * 2); K.armR.rotation.set(0, 0, 0.25 + air * 2 + (air < 0.1 ? 2.1 + wave : 0)); K.elbowL.rotation.set(0, 0, 0); K.elbowR.rotation.set(0, 0, 0.3); for (const k of [K.legL, K.legR, K.kneeL, K.kneeR]) k.rotation.set(0, 0, 0); K.legL.rotation.z = -air * 0.3; K.legR.rotation.z = air * 0.3;
-    } else this.turn = 0;
+    } else this.dial.a = 0; // cada premio sale de frente
     const y = 2.55 - view * 0.13; this.cam.position.set(0, y + D * Math.tan(PITCH), D); this.cam.rotation.set(-PITCH, 0, 0);
     this.sun.color.set('#fff0d0'); this.sun.intensity = 2.4; this.sun.position.set(-5, 10, 11); this.sun.target.position.set(0, 0, 0); this.r.shadowMap.autoUpdate = true; this.hemi.intensity = 1.35; this.hemi.groundColor.set('#8a6a70');
     const U = this.sky.uniforms; U.stars.value = U.alphaA.value = 0; for (const k of ['top', 'bottom', 'below']) U[k].value.set('#1c2433'); U.dA.value.z = U.dB.value.z = U.dC.value.z = 0; this.scene.fog.near = 100;
@@ -347,9 +367,9 @@ export class World {
   }
   shopFrame(dt, t) {
     const K = this.kid, T = this.tramp.root, pv = this.pv, a = this.cam.aspect, view = Math.max(8, 4.1 / a), D = view / 2 / Math.tan(Math.PI / 8);
-    pv.pop = Math.min(1, pv.pop + dt * 4); const s = 1 + Math.sin(pv.pop * Math.PI) * 0.07, tramp = pv.cat === 'tramp', turn = pv.face !== undefined ? Math.sin((pv.t += dt) * 0.8) * 0.7 : (pv.t += dt) * 0.55 - 0.35; this.hideLands();
+    pv.pop = Math.min(1, pv.pop + dt * 4); const s = 1 + Math.sin(pv.pop * Math.PI) * 0.07, tramp = pv.cat === 'tramp', turn = this.turned(dt); this.hideLands();
     T.visible = tramp; K.root.visible = !tramp; this.shop.userData.plate.rotation.y = turn;
-    if (tramp) { T.position.set(0, 0.75, 0); T.rotation.set(0.42, 0, 0); T.scale.setScalar(0.52 * s); this.tramp.sag(Math.max(0, Math.sin(t * 2.4)) * 0.35); T.children.length && (T.rotation.y = Math.sin(t * 0.5) * 0.35); }
+    if (tramp) { T.position.set(0, 0.75, 0); T.rotation.set(0.42, 0, 0); T.scale.setScalar(0.45 * s); this.tramp.sag(Math.max(0, Math.sin(t * 2.4)) * 0.35); T.rotation.y = turn; }
     else {
       K.root.position.set(0, 0.24, 0); K.root.scale.setScalar(1.12 * s); K.spin.rotation.set(0, 0, 0); K.body.scale.set(1, 1, 1); K.body.rotation.y = turn + (pv.cat === 'o2' ? 2.4 : 0);
       const b = Math.sin(t * 1.8) * 0.03; K.head.rotation.set(b, 0, 0); K.armL.rotation.set(0, 0, -0.16 - b); K.armR.rotation.set(0, 0, 0.16 + b); K.elbowL.rotation.set(-0.25, 0, 0); K.elbowR.rotation.set(-0.25, 0, 0);
