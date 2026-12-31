@@ -1,5 +1,5 @@
 // Simulación pura: sin gráficos ni DOM, para poder probarla sola (tools/bot.mjs).
-import { STAGES, UPGRADES, FIELD, PAD, CRUISE, FALL, CONTACT, TAP, toMetres, toUnits, gravityAt, pull, realSpeed, airUse, coldUse } from './config.js';
+import { STAGES, UPGRADES, holdOf, RIP, WEAR, FIELD, PAD, CRUISE, FALL, CONTACT, TAP, toMetres, toUnits, gravityAt, pull, realSpeed, airUse, coldUse } from './config.js';
 
 export const STEP = 1 / 120;
 const BASE = 10, REFILL = 0.5, REFILL_DECAY = 0.6;
@@ -55,6 +55,7 @@ export class Sim {
     this.gain = 14 + this.cap * (this.stage.cruise ? 0.57 : 0.45); // unos cinco botes buenos para llegar al tope del trampolín
     this.airTime = up.o2.values[levels.o2];
     this.coldTime = up.cold.values[levels.cold];
+    this.hold = holdOf(stageId, levels.cold) * this.stage.goalU; // hasta dónde aguanta la presión el traje
     this.state = 'play';
     this.phase = 'down';
     this.u = 9; this.vy = this.stage.g < 1 ? -3 : 0; // donde casi no hay gravedad, empieza ya cayendo
@@ -145,8 +146,11 @@ export class Sim {
     const a = airUse(this.stage, m), c = coldUse(this.stage, m);
     this.air -= a * dt / this.airTime;
     this.heat -= c * dt / this.coldTime;
+    // Por encima de lo que aguanta el traje, se rompe: la barra entera se va en lo que se tarda en subir un trozo corto.
+    const torn = this.u > this.hold && this.phase === 'up' && !this.lesson; if (torn) this.heat -= dt * (s.cruise ?? CRUISE) / (RIP * s.goalU);
+    if (torn && !this.torn) this.emit('torn'); this.torn = torn;
     if (this.air <= 0) return this.die('air');
-    if (this.heat <= 0) return this.die('cold');
+    if (this.heat <= 0) return this.die(this.torn ? 'torn' : 'cold');
 
     if (this.stage.next && this.u >= this.stage.goalU) {
       this.maxU = this.stage.goalU;
@@ -194,7 +198,10 @@ export class Sim {
 
   resetSky() {
     this.objs.length = 0;
-    this.coinY = 9 + this.rng() * 12; this.hazY = 24 + this.rng() * 16;
+    // Las monedas de abajo salen una vez por partida: luego solo donde se gasta aire o a una altura nueva. Así no se pueden sacar sin fin con botes bajos.
+    const low = this.maxU < 9 ? 0 : Math.min(this.maxU + 3, Math.max(this.stage.hasAir ? toUnits(this.stage, 800) : 60, this.maxU * 0.3));
+    this.coinY = Math.max(9, low) + this.rng() * 12;
+    this.hazY = 24 + this.rng() * 16;
     this.packY = toUnits(this.stage, this.stage.hasAir ? 9e3 : 200) + this.rng() * 30;
     this.lane = 0;
   }
@@ -212,7 +219,7 @@ export class Sim {
         this.objs.push({ t: 'coin', x: this.lane + (to - this.lane) * e, y: y + i * 1.6, r: 0.5 });
       }
       this.lane = to;
-      this.coinY += n * 1.6 + 34 + R() * 22;
+      this.coinY += n * 1.6 + (34 + R() * 22) * (s.hasAir ? 0.38 : 0.68 * Math.min(1, s.goalU / 900)); // en los viajes cortos van más juntas: en todos los sitios se sacan parecidas
     }
     while (this.hazY < top) {
       const y = this.hazY, m = toMetres(s, y);
@@ -249,7 +256,7 @@ export class Sim {
         this.brake = true; this.vy = Math.min(this.vy, 8); this.power *= 0.92;
         this.vx = -Math.sign(dx || 1) * 9; this.tx = Math.max(-FIELD, Math.min(FIELD, this.x - Math.sign(dx || 1) * 1.6));
         if (airUse(this.stage, this.metres) > 0) { this.air = Math.max(0.05, this.air - 0.1); this.heat = Math.max(0.05, this.heat - 0.1); }
-        this.combo = 0;
+        this.combo = 0; this.hold -= WEAR * this.stage.goalU; // cada golpe desgasta el traje hasta la siguiente partida
         this.emit('hit', { kind: o.t, x: o.x, y: o.y });
       } else {
         o.gone = true;

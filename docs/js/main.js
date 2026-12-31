@@ -1,7 +1,7 @@
 import { Sim, STEP } from './sim.js';
 import { World, TOP } from './world.js';
 import { galaxyArt } from './galaxias.js';
-import { STAGES, ORDER, GALAXIES, typeOf, galaxyDist, UPGRADES, MAX_LEVEL, LANDMARKS, TAP, fmt, fmtInt, gravityText, gravityVs, toMetres, toUnits, airUse, coldUse } from './config.js';
+import { STAGES, ORDER, GALAXIES, typeOf, galaxyDist, UPGRADES, MAX_LEVEL, holdOf, LANDMARKS, TAP, fmt, fmtInt, gravityText, gravityVs, toMetres, toUnits, airUse, coldUse } from './config.js';
 import { WHO, HATS, MARKS, DYES } from './looks.js';
 import { SKINS, RARITY, PRICE, draw } from './skins.js';
 import { SEASONS } from './seasons.js';
@@ -159,7 +159,7 @@ function canBuy() { return Object.entries(up()).some(([k, u]) => lv()[k] < MAX_L
 // ---------- Taller ----------
 const effect = {
   tramp: ['Altura', (l) => (up().tramp.values[l] >= STAGES[data.stage].goalU ? STAGES[data.stage].goalName : fmt(toMetres(STAGES[data.stage], up().tramp.values[l])))],
-  cold: ['', (l) => `${up().cold.values[l]} s`],
+  cold: ['Aguanta', (l) => (holdOf(data.stage, l) >= 1 ? STAGES[data.stage].goalName : fmt(toMetres(STAGES[data.stage], holdOf(data.stage, l) * STAGES[data.stage].goalU)))],
   o2: ['Aire', (l) => `${up().o2.values[l]} s`],
 };
 let shopBack = home, cat = 'tramp', pick = 0;
@@ -170,7 +170,7 @@ function shop(back) {
   pick = Math.min(MAX_LEVEL, lv()[cat] + 1); show('shop'); drawShop();
 }
 function drawShop() {
-  const u = up()[cat], have = lv()[cat], [name, val] = effect[cat], what = name || (STAGES[data.stage].hot ? 'Aguante al calor' : 'Aguante al frío');
+  const u = up()[cat], have = lv()[cat], [what, val] = effect[cat];
   $('shopCoins').textContent = fmtInt(data.coins);
   for (const b of $('cats').children) { const k = b.dataset.cat, l = lv()[k]; b.setAttribute('aria-pressed', k === cat); b.classList.toggle('can', l < MAX_LEVEL && data.coins >= up()[k].costs[l]); }
   $('itemName').textContent = u.names[pick];
@@ -297,12 +297,12 @@ const undress = () => { world.kid.style = data.style; home(); };
 function finish() {
   const S = sim.stage, m = sim.maxMetres - S.baseM, record = m > data.best[S.id]; data.runs++; data.coins += sim.coins; if (record) data.best[S.id] = m; const beat = duels(S.id); tally(); save(data); schedule(data); sync();
   mode = 'over'; setWind(0); clearFx();
-  $('cause').textContent = { cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín' }[sim.cause];
+  $('cause').textContent = { torn: 'Traje roto', cold: S.hot ? 'Achicharrado' : 'Congelado', air: 'Sin oxígeno', fall: 'Fuera del trampolín' }[sim.cause];
   $('reached').textContent = fmt(m);
   $('record').textContent = record ? `¡Récord en ${S.place}!` : `Récord en ${S.place}: ${fmt(data.best[S.id])}`; $('record').classList.toggle('new', record);
   $('won').textContent = `+${fmtInt(sim.coins)}`; $('total').textContent = fmtInt(data.coins);
   const nextMark = LANDMARKS[S.id].find(([h]) => h > m), pc = (x) => `${Math.min(100, toUnits(S, x) / S.goalU * 100)}%`;
-  $('next').textContent = nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : `Siguiente parada: ${sim.stage.goal}`;
+  $('next').textContent = sim.cause === 'torn' ? 'La presión ha roto el traje. El siguiente aguanta más arriba.' : nextMark ? `Siguiente: ${nextMark[1].split(':')[0]}, a ${fmt(nextMark[0])}` : `Siguiente parada: ${sim.stage.goal}`;
   if (S.hot && !data.levels[S.id].cold) $('next').textContent = `Necesitas el ${UPGRADES[S.id].cold.names[1].toLowerCase()}: ${UPGRADES[S.id].cold.costs[0]} monedas en el Taller`;
   if (beat) $('next').textContent = `¡Has superado a ${beat.names}!${beat.pay ? ` +${beat.pay} monedas` : ''}`; else if (foe) $('next').textContent = `Te faltan ${fmt(Math.max(1, foe.m - m))} para alcanzar a ${foe.name}`;
   $('retar').hidden = !record; drawDone();
@@ -450,6 +450,8 @@ function hud(dt) {
   for (const [id, v, use] of [['air', sim.air, airUse(S, m)], ['heat', sim.heat, coldUse(S, m)]]) {
     const e = $(id); e.style.setProperty('--v', Math.max(0, v)); e.classList.toggle('low', v < 0.3); e.classList.toggle('on', v < 0.6 || use > 0.6);
   }
+  // Marca de hasta dónde aguanta el traje; al acercarse, su barra parpadea
+  $('holdMark').hidden = !!lesson || sim.hold >= S.goalU; $('holdMark').style.transform = `translateY(-${Math.max(0, sim.hold / S.goalU * 100)}%)`; if (sim.phase === 'up' && !lesson && sim.u > sim.hold - 0.05 * S.goalU) $('heat').classList.add('on', 'low');
   const low = Math.min(sim.air, sim.heat);
   $('frost').style.opacity = Math.max(0, 1 - sim.heat / 0.45); $('dark').style.opacity = Math.max(0, 1 - sim.air / 0.4) * 0.85;
   warnT -= dt; if (low < 0.3 && warnT <= 0 && sim.state === 'play') { sfx.warn(); warnT = 0.35 + low; }
@@ -489,7 +491,8 @@ function handle(e) {
   if (!lesson) mission(e);
   if (e.type === 'coin') { sfx.coin(); const c = $('runCoins'); c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); }
   if (e.type === 'pack') { sfx.pack(); }
-  if (e.type === 'hit') { sfx.hit(); buzz(80); }
+  if (e.type === 'hit') { sfx.hit(); buzz(80); say('Traje dañado', 'bad', 1.2); }
+  if (e.type === 'torn') { sfx.hit(); buzz([50, 30, 50]); say('¡El traje se rompe!', 'bad', 1.4); }
   if (e.type === 'launch') {
     sfx.launch(e.q); buzz(e.q === 'perfect' ? 35 : 15);
     if (!lesson || e.q !== 'none') say({ perfect: e.combo > 1 ? `¡Clavado x${e.combo}!` : '¡Clavado!', good: 'Bien', early: 'Pronto', none: 'Sin impulso' }[e.q], e.q === 'perfect' ? 'gold' : e.q === 'good' ? 'good' : 'bad', 0.9);

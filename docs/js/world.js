@@ -212,7 +212,7 @@ export class World {
       const g = sim.stage.g, short = sim.apex < 22 ? 2 * Math.sqrt(2 * sim.apex / g) : 2.4;
       if (e.q === 'perfect') { this.spin = 0; this.spinV = 0; this.flip = { t: 0, T: short * 0.92, dir: sim.bounces % 2 ? 1 : -1 }; } else this.flip = null;
     }
-    if (e.type === 'dead') { this.kid.mood(e.cause === 'cold' && sim.stage.hot ? 'burn' : e.cause); if (e.cause === 'cold' && sim.stage.hot) this.burst(sim.x, y + 1, '#3a2a26', 18, 5, 0.2); this.deadT = 0; this.flip = null; this.deadV = sim.vy; this.deadY = sim.u; if (e.cause === 'fall') { this.shake = 0.7; this.burst(sim.x, 0.4, sim.stage.hasAir ? '#7ed058' : this.stage === 'station' ? '#a1a7b3' : this.stage === 'moon' ? '#d8d5e2' : SCENE[this.stage].fog, 22, 6, 0.16); } }
+    if (e.type === 'dead') { const cold = e.cause === 'cold' || e.cause === 'torn'; this.kid.mood(cold ? sim.stage.hot ? 'burn' : 'cold' : e.cause); if (cold && sim.stage.hot) this.burst(sim.x, y + 1, '#3a2a26', 18, 5, 0.2); this.deadT = 0; this.flip = null; this.deadV = sim.vy; this.deadY = sim.u; if (e.cause === 'fall') { this.shake = 0.7; this.burst(sim.x, 0.4, sim.stage.hasAir ? '#7ed058' : this.stage === 'station' ? '#a1a7b3' : this.stage === 'moon' ? '#d8d5e2' : SCENE[this.stage].fog, 22, 6, 0.16); } }
   }
 
   drawObjects(sim, t) {
@@ -258,7 +258,7 @@ export class World {
     let arm = up * 2.9 + down * 2.2 + float * (1.3 + sw * 0.25), leg = up * 0.08 + down * 0.35 + float * 0.3;
     if (down > 0.3 && !dead) arm += Math.sin(t * 16) * 0.22 * down * (sim.stage.hasAir ? 1 : 0.2);
     if (crouch) arm = lerp(1.6, 0.4, crouch);
-    if (dead) { arm = sim.cause === 'cold' ? 0.35 : 1.9; leg = 0.25; }
+    if (dead) { arm = sim.cause === 'cold' || sim.cause === 'torn' ? 0.35 : 1.9; leg = 0.25; }
     arm = lerp(arm, 0.7, tuck);
     K.armL.rotation.z = -arm; K.armR.rotation.z = arm; K.legL.rotation.z = -leg; K.legR.rotation.z = leg;
     K.legL.rotation.x = -tuck * 2 - crouch * 0.9 - (dead ? 0 : float * 0.4 * (1 + sw)); K.legR.rotation.x = -tuck * 2 - crouch * 0.9 - (dead ? 0 : float * 0.4 * (1 - sw));

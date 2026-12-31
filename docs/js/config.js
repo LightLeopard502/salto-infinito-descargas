@@ -143,142 +143,145 @@ export const TAP = { early: 0.42, good: 0.23, perfect: 0.1 };
 
 // Mejoras de cada planeta. En cada uno se monta un trampolín nuevo y se empieza de cero;
 // el nivel 0 de traje y oxígeno es el mejor del planeta anterior.
-const T_STA = [32, 42, 54, 70, 90, 120], T_MOON = [36, 50, 70, 100, 145, 210], T_MARS = [44, 60, 84, 114, 156, 212]
-  , T_JUP = [46, 63, 88, 120, 164, 223], T_SAT = [48, 66, 92, 124, 170, 232], T_URA = [50, 68, 95, 129, 177, 240], T_NEP = [52, 70, 98, 134, 183, 248], T_EX1 = [53, 73, 102, 138, 189, 257], T_EX2 = [55, 75, 105, 142, 195, 265], T_EX3 = [57, 77, 108, 147, 201, 273], T_EX4 = [58, 80, 112, 152, 207, 282], T_EX5 = [59, 82, 115, 156, 212, 289], T_EX6 = [60, 84, 118, 160, 217, 296], T_EX7 = [61, 86, 121, 164, 222, 303], T_EX8 = [62, 88, 124, 168, 227, 310], T_EX9 = [63, 90, 127, 172, 232, 317];
-// Las lunas son paradas más cortas que los planetas: menos altura, menos segundos y precios más bajos.
-const T_EUR = [35, 48, 67, 91, 125, 170], T_TIT = [36, 50, 69, 94, 129, 175], T_TIA = [37, 51, 71, 97, 133, 180], T_TRI = [38, 52, 73, 99, 136, 185]
-  , T_SUN = [19, 60, 86, 118, 158, 215], T_SUNA = [41, 57, 80, 109, 148, 200]; // sin el primer traje solar casi no se aguanta
 export const TITLES = { tramp: 'Trampolín', cold: 'Traje', o2: 'Oxígeno' };
 export const UPGRADES = {
   earth: {
-    tramp: { names: ['Trampolín del jardín', 'Muelles nuevos', 'Muelles de acero', 'Lona de competición', 'Muelles de titanio', 'Trampolín cohete'], values: [110, 150, 195, 240, 285, 325], costs: [20, 45, 85, 135, 200] },
-    cold: { names: ['Camiseta', 'Sudadera', 'Abrigo y gorro', 'Mono térmico', 'Traje espacial', 'Traje orbital'], values: [5, 9, 14, 20, 28, 38], costs: [15, 35, 65, 105, 155] },
-    o2: { names: ['A pulmón', 'Botella pequeña', 'Mascarilla y botella', 'Casco con aire', 'Doble tanque', 'Reciclador de aire'], values: [4, 7, 11, 16, 23, 32], costs: [15, 35, 65, 105, 155] },
+    tramp: { names: ['Trampolín del jardín', 'Muelles nuevos', 'Muelles de acero', 'Lona de competición', 'Muelles de titanio', 'Trampolín cohete'], values: [110, 150, 195, 240, 285, 325] },
+    cold: { names: ['Camiseta', 'Sudadera', 'Abrigo y gorro', 'Mono térmico', 'Traje espacial', 'Traje orbital'], values: [5, 9, 14, 20, 28, 38] },
+    o2: { names: ['A pulmón', 'Botella pequeña', 'Mascarilla y botella', 'Casco con aire', 'Doble tanque', 'Reciclador de aire'], values: [4, 6, 8, 10, 12, 22] },
   },
   station: {
-    tramp: { names: ['Trampolín orbital', 'Anclajes magnéticos', 'Lona de kapton', 'Muelles de aleación', 'Alas solares', 'Lanzador de carga'], values: [125, 190, 265, 340, 410, 475], costs: [40, 80, 130, 195, 280] },
-    cold: { names: ['Traje orbital', 'Capa reflectante', 'Botas magnéticas', 'Traje de paseo espacial', 'Escudo solar', 'Traje lunar'], values: T_STA, costs: [30, 60, 100, 150, 210] },
-    o2: { names: ['Reciclador de aire', 'Cartucho de repuesto', 'Tanque de la estación', 'Mochila de maniobra', 'Compresor doble', 'Reciclador lunar'], values: T_STA, costs: [30, 60, 100, 150, 210] },
+    tramp: { names: ['Trampolín orbital', 'Anclajes magnéticos', 'Lona de kapton', 'Muelles de aleación', 'Alas solares', 'Lanzador de carga'], values: [125, 190, 265, 340, 410, 475] },
+    cold: { names: ['Traje orbital', 'Capa reflectante', 'Botas magnéticas', 'Traje de paseo espacial', 'Escudo solar', 'Traje lunar'] },
+    o2: { names: ['Reciclador de aire', 'Cartucho de repuesto', 'Tanque de la estación', 'Mochila de maniobra', 'Compresor doble', 'Reciclador lunar'] },
   },
   moon: {
-    tramp: { names: ['Trampolín lunar', 'Patas telescópicas', 'Lona de kevlar', 'Muelles de tungsteno', 'Paneles solares', 'Catapulta magnética'], values: [130, 220, 330, 460, 640, 840], costs: [55, 105, 170, 245, 350] },
-    cold: { names: ['Traje lunar', 'Forro de aerogel', 'Guantes calefactados', 'Blindaje térmico', 'Traje con calefactor', 'Traje interplanetario'], values: T_MOON, costs: [42, 77, 125, 190, 265] },
-    o2: { names: ['Reciclador lunar', 'Filtros dobles', 'Tanque de titanio', 'Generador de oxígeno', 'Invernadero portátil', 'Soporte vital'], values: T_MOON, costs: [42, 77, 125, 190, 265] },
+    tramp: { names: ['Trampolín lunar', 'Patas telescópicas', 'Lona de kevlar', 'Muelles de tungsteno', 'Paneles solares', 'Catapulta magnética'], values: [130, 220, 330, 440, 565, 840] },
+    cold: { names: ['Traje lunar', 'Forro de aerogel', 'Guantes calefactados', 'Blindaje térmico', 'Traje con calefactor', 'Traje interplanetario'] },
+    o2: { names: ['Reciclador lunar', 'Filtros dobles', 'Tanque de titanio', 'Generador de oxígeno', 'Invernadero portátil', 'Soporte vital'] },
   },
   mars: {
-    tramp: { names: ['Trampolín marciano', 'Anclajes de roca', 'Lona de grafeno', 'Muelles de plasma', 'Motor iónico', 'Lanzadera roja'], values: [140, 240, 360, 490, 669, 882], costs: [105, 185, 290, 420, 570] },
-    cold: { names: ['Traje interplanetario', 'Capa antipolvo', 'Malla de grafeno', 'Coraza marciana', 'Núcleo caliente', 'Traje joviano'], values: T_MARS, costs: [80, 140, 215, 310, 430] },
-    o2: { names: ['Soporte vital', 'Extractor de CO2', 'Algas de oxígeno', 'Tanque criogénico', 'Reactor de aire', 'Pulmón infinito'], values: T_MARS, costs: [80, 140, 215, 310, 430] },
+    tramp: { names: ['Trampolín marciano', 'Anclajes de roca', 'Lona de grafeno', 'Muelles de plasma', 'Motor iónico', 'Lanzadera roja'], values: [140, 240, 360, 490, 669, 882] },
+    cold: { names: ['Traje interplanetario', 'Capa antipolvo', 'Malla de grafeno', 'Coraza marciana', 'Núcleo caliente', 'Traje joviano'] },
+    o2: { names: ['Soporte vital', 'Extractor de CO2', 'Algas de oxígeno', 'Tanque criogénico', 'Reactor de aire', 'Pulmón infinito'] },
   },
   jupiter: {
-    tramp: { names: ['Plataforma joviana', 'Muelles antigravedad', 'Lona de presión', 'Turbinas de viento', 'Bobina magnética', 'Cañón de tormenta'], values: [150, 255, 380, 520, 704, 928], costs: [110, 195, 305, 445, 605] },
-    cold: { names: ['Traje joviano', 'Coraza de presión', 'Botas de plomo', 'Escudo de radiación', 'Exoesqueleto', 'Traje joviano sellado'], values: T_JUP, costs: [85, 150, 230, 330, 455] },
-    o2: { names: ['Pulmón infinito', 'Filtro de amoniaco', 'Tanque de hidrógeno', 'Respirador a presión', 'Turbina de aire', 'Burbuja a presión'], values: T_JUP, costs: [85, 150, 230, 330, 455] },
+    tramp: { names: ['Plataforma joviana', 'Muelles antigravedad', 'Lona de presión', 'Turbinas de viento', 'Bobina magnética', 'Cañón de tormenta'], values: [150, 255, 380, 520, 704, 928] },
+    cold: { names: ['Traje joviano', 'Coraza de presión', 'Botas de plomo', 'Escudo de radiación', 'Exoesqueleto', 'Traje joviano sellado'] },
+    o2: { names: ['Pulmón infinito', 'Filtro de amoniaco', 'Tanque de hidrógeno', 'Respirador a presión', 'Turbina de aire', 'Burbuja a presión'] },
   },
   europa: {
-    tramp: { names: ['Trampolín de hielo', 'Clavos de anclaje', 'Lona impermeable', 'Muelles de sal', 'Bomba de agua', 'Chorro de géiser'], values: [115, 190, 285, 390, 528, 696], costs: [70, 125, 195, 280, 385] },
-    cold: { names: ['Traje joviano sellado', 'Botas de crampones', 'Forro polar doble', 'Coraza de hielo', 'Calefactor de géiser', 'Traje de los anillos'], values: T_EUR, costs: [55, 95, 145, 205, 290] },
-    o2: { names: ['Burbuja a presión', 'Filtro de sal', 'Taladro de hielo', 'Separador de agua', 'Tanque submarino', 'Bodega de aire'], values: T_EUR, costs: [55, 95, 145, 205, 290] },
+    tramp: { names: ['Trampolín de hielo', 'Clavos de anclaje', 'Lona impermeable', 'Muelles de sal', 'Bomba de agua', 'Chorro de géiser'], values: [115, 190, 285, 390, 528, 696] },
+    cold: { names: ['Traje joviano sellado', 'Botas de crampones', 'Forro polar doble', 'Coraza de hielo', 'Calefactor de géiser', 'Traje de los anillos'] },
+    o2: { names: ['Burbuja a presión', 'Filtro de sal', 'Taladro de hielo', 'Separador de agua', 'Tanque submarino', 'Bodega de aire'] },
   },
   saturn: {
-    tramp: { names: ['Plataforma dorada', 'Muelles de hielo', 'Lona de helio', 'Aro giratorio', 'Anillo impulsor', 'Honda de Saturno'], values: [155, 265, 395, 540, 730, 963], costs: [120, 205, 325, 470, 640] },
-    cold: { names: ['Traje de los anillos', 'Capa de polvo de hielo', 'Forro de helio', 'Armadura dorada', 'Calefactor nuclear', 'Traje de niebla'], values: T_SAT, costs: [90, 155, 240, 345, 480] },
-    o2: { names: ['Bodega de aire', 'Botella de helio', 'Fundidor de hielo', 'Tanque anillado', 'Jardín flotante', 'Respirador de niebla'], values: T_SAT, costs: [90, 155, 240, 345, 480] },
+    tramp: { names: ['Plataforma dorada', 'Muelles de hielo', 'Lona de helio', 'Aro giratorio', 'Anillo impulsor', 'Honda de Saturno'], values: [155, 265, 395, 540, 730, 963] },
+    cold: { names: ['Traje de los anillos', 'Capa de polvo de hielo', 'Forro de helio', 'Armadura dorada', 'Calefactor nuclear', 'Traje de niebla'] },
+    o2: { names: ['Bodega de aire', 'Botella de helio', 'Fundidor de hielo', 'Tanque anillado', 'Jardín flotante', 'Respirador de niebla'] },
   },
   titan: {
-    tramp: { names: ['Trampolín de la orilla', 'Flotadores', 'Lona encerada', 'Muelles de dunas', 'Motor de metano', 'Catapulta de niebla'], values: [118, 195, 292, 400, 541, 714], costs: [75, 130, 205, 295, 405] },
-    cold: { names: ['Traje de niebla', 'Impermeable de metano', 'Escafandra naranja', 'Forro de resina', 'Estufa de gas', 'Traje de hielo'], values: T_TIT, costs: [57, 100, 150, 215, 305] },
-    o2: { names: ['Respirador de niebla', 'Filtro de nitrógeno', 'Vela de oxígeno', 'Depósito flotante', 'Destilador de lago', 'Granja de aire'], values: T_TIT, costs: [57, 100, 150, 215, 305] },
+    tramp: { names: ['Trampolín de la orilla', 'Flotadores', 'Lona encerada', 'Muelles de dunas', 'Motor de metano', 'Catapulta de niebla'], values: [118, 195, 292, 400, 541, 714] },
+    cold: { names: ['Traje de niebla', 'Impermeable de metano', 'Escafandra naranja', 'Forro de resina', 'Estufa de gas', 'Traje de hielo'] },
+    o2: { names: ['Respirador de niebla', 'Filtro de nitrógeno', 'Vela de oxígeno', 'Depósito flotante', 'Destilador de lago', 'Granja de aire'] },
   },
   uranus: {
-    tramp: { names: ['Plataforma helada', 'Patas de cristal', 'Lona de diamante', 'Muelles de metano', 'Quemador de metano', 'Lanzador polar'], values: [160, 275, 410, 560, 757, 998], costs: [125, 220, 340, 495, 675] },
-    cold: { names: ['Traje de hielo', 'Doble capa polar', 'Piel de cristal', 'Traje de diamante', 'Estufa de plasma', 'Traje de cañón'], values: T_URA, costs: [95, 165, 255, 365, 505] },
-    o2: { names: ['Granja de aire', 'Filtro de metano', 'Tanque polar', 'Destilador de hielo', 'Cámara de aire azul', 'Mochila de altura'], values: T_URA, costs: [95, 165, 255, 365, 505] },
+    tramp: { names: ['Plataforma helada', 'Patas de cristal', 'Lona de diamante', 'Muelles de metano', 'Quemador de metano', 'Lanzador polar'], values: [160, 275, 410, 560, 757, 998] },
+    cold: { names: ['Traje de hielo', 'Doble capa polar', 'Piel de cristal', 'Traje de diamante', 'Estufa de plasma', 'Traje de cañón'] },
+    o2: { names: ['Granja de aire', 'Filtro de metano', 'Tanque polar', 'Destilador de hielo', 'Cámara de aire azul', 'Mochila de altura'] },
   },
   titania: {
-    tramp: { names: ['Trampolín del cañón', 'Pitones de roca', 'Lona de escalada', 'Cables tensores', 'Muelles de basalto', 'Tirachinas gigante'], values: [121, 200, 299, 410, 555, 731], costs: [80, 140, 215, 315, 430] },
-    cold: { names: ['Traje de cañón', 'Arnés forrado', 'Capa de escarcha', 'Coraza de roca', 'Brasero portátil', 'Traje abisal'], values: T_TIA, costs: [60, 105, 160, 230, 320] },
-    o2: { names: ['Mochila de altura', 'Botella de escalada', 'Hielo triturado', 'Tanque de cañón', 'Horno de hielo', 'Atmósfera portátil'], values: T_TIA, costs: [60, 105, 160, 230, 320] },
+    tramp: { names: ['Trampolín del cañón', 'Pitones de roca', 'Lona de escalada', 'Cables tensores', 'Muelles de basalto', 'Tirachinas gigante'], values: [121, 200, 299, 410, 555, 731] },
+    cold: { names: ['Traje de cañón', 'Arnés forrado', 'Capa de escarcha', 'Coraza de roca', 'Brasero portátil', 'Traje abisal'] },
+    o2: { names: ['Mochila de altura', 'Botella de escalada', 'Hielo triturado', 'Tanque de cañón', 'Horno de hielo', 'Atmósfera portátil'] },
   },
   neptune: {
-    tramp: { names: ['Plataforma azul', 'Anclas de tormenta', 'Lona supersónica', 'Muelles de fusión', 'Reactor de fusión', 'Ojo del huracán'], values: [165, 285, 430, 585, 783, 1032], costs: [130, 230, 360, 520, 705] },
-    cold: { names: ['Traje abisal', 'Capa cortaviento', 'Coraza azul', 'Traje de fusión', 'Escudo estelar', 'Traje de nitrógeno'], values: T_NEP, costs: [100, 175, 265, 385, 535] },
-    o2: { names: ['Atmósfera portátil', 'Turbina de viento', 'Tanque de fusión', 'Reciclador azul', 'Generador estelar', 'Aire comprimido'], values: T_NEP, costs: [100, 175, 265, 385, 535] },
+    tramp: { names: ['Plataforma azul', 'Anclas de tormenta', 'Lona supersónica', 'Muelles de fusión', 'Reactor de fusión', 'Ojo del huracán'], values: [165, 285, 430, 585, 783, 1032] },
+    cold: { names: ['Traje abisal', 'Capa cortaviento', 'Coraza azul', 'Traje de fusión', 'Escudo estelar', 'Traje de nitrógeno'] },
+    o2: { names: ['Atmósfera portátil', 'Turbina de viento', 'Tanque de fusión', 'Reciclador azul', 'Generador estelar', 'Aire comprimido'] },
   },
   triton: {
-    tramp: { names: ['Trampolín rosado', 'Anclas de hielo', 'Lona de escarcha', 'Muelles criogénicos', 'Propulsor de nitrógeno', 'Salto interestelar'], values: [124, 205, 306, 420, 568, 748], costs: [83, 147, 230, 330, 450] },
-    cold: { names: ['Traje de nitrógeno', 'Capa rosada', 'Botas de púas', 'Escudo de géiser', 'Núcleo de fusión', 'Traje de largo viaje'], values: T_TRI, costs: [63, 110, 170, 245, 340] },
-    o2: { names: ['Aire comprimido', 'Doble válvula', 'Trampa de gases', 'Tanque de géiser', 'Reciclador de fusión', 'Aire de largo viaje'], values: T_TRI, costs: [63, 110, 170, 245, 340] },
+    tramp: { names: ['Trampolín rosado', 'Anclas de hielo', 'Lona de escarcha', 'Muelles criogénicos', 'Propulsor de nitrógeno', 'Salto interestelar'], values: [124, 205, 306, 420, 568, 748] },
+    cold: { names: ['Traje de nitrógeno', 'Capa rosada', 'Botas de púas', 'Escudo de géiser', 'Núcleo de fusión', 'Traje de largo viaje'] },
+    o2: { names: ['Aire comprimido', 'Doble válvula', 'Trampa de gases', 'Tanque de géiser', 'Reciclador de fusión', 'Aire de largo viaje'] },
   },
-  proxima: { // el traje es lo más caro del juego: es lo que separa de achicharrarse
-    tramp: { names: ['Trampolín cerámico', 'Muelles ignífugos', 'Lona de amianto', 'Patas de wolframio', 'Vela solar', 'Cañón de plasma'], values: [140, 225, 335, 460, 625, 815], costs: [90, 160, 250, 360, 490] },
-    cold: { names: ['Traje de largo viaje', 'Traje solar', 'Espejo de oro', 'Coraza cerámica', 'Circuito de hielo', 'Traje interestelar'], values: T_SUN, costs: [300, 420, 540, 660, 780] },
-    o2: { names: ['Aire de largo viaje', 'Botella refrigerada', 'Filtro de ceniza', 'Tanque de espejo', 'Aire líquido', 'Aire interestelar'], values: T_SUNA, costs: [70, 120, 185, 265, 370] },
+  proxima: {
+    tramp: { names: ['Trampolín cerámico', 'Muelles ignífugos', 'Lona de amianto', 'Patas de wolframio', 'Vela solar', 'Cañón de plasma'], values: [140, 225, 335, 460, 625, 815] },
+    cold: { names: ['Traje de largo viaje', 'Traje solar', 'Espejo de oro', 'Coraza cerámica', 'Circuito de hielo', 'Traje interestelar'] },
+    o2: { names: ['Aire de largo viaje', 'Botella refrigerada', 'Filtro de ceniza', 'Tanque de espejo', 'Aire líquido', 'Aire interestelar'] },
   },
   b345: {
-    tramp: { names: ['Trampolín de lianas', 'Muelles de raíz', 'Lona de seda viva', 'Brotes elásticos', 'Savia explosiva', 'Flor catapulta'], values: [170, 295, 445, 605, 810, 1067], costs: [135, 240, 375, 545, 740] },
-    cold: { names: ['Traje interestelar', 'Corteza', 'Piel de hongo', 'Traje de savia', 'Armadura de semilla', 'Simbionte'], values: T_EX1, costs: [105, 180, 280, 405, 560] },
-    o2: { names: ['Aire interestelar', 'Hoja que respira', 'Vaina de aire', 'Pulmón vegetal', 'Colmena de aire', 'Bosque a la espalda'], values: T_EX1, costs: [105, 180, 280, 405, 560] },
+    tramp: { names: ['Trampolín de lianas', 'Muelles de raíz', 'Lona de seda viva', 'Brotes elásticos', 'Savia explosiva', 'Flor catapulta'], values: [170, 295, 445, 605, 810, 1067] },
+    cold: { names: ['Traje interestelar', 'Corteza', 'Piel de hongo', 'Traje de savia', 'Armadura de semilla', 'Simbionte'] },
+    o2: { names: ['Aire interestelar', 'Hoja que respira', 'Vaina de aire', 'Pulmón vegetal', 'Colmena de aire', 'Bosque a la espalda'] },
   },
   k72: {
-    tramp: { names: ['Trampolín de hueso', 'Tendones de gusano', 'Lona de escamas', 'Garras de anclaje', 'Corazón de lava', 'Géiser'], values: [175, 305, 460, 625, 836, 1102], costs: [145, 250, 395, 570, 775] },
-    cold: { names: ['Simbionte', 'Capa de escamas', 'Caparazón', 'Traje de magma', 'Coraza de ámbar', 'Traje de coral'], values: T_EX2, costs: [110, 190, 290, 420, 585] },
-    o2: { names: ['Bosque a la espalda', 'Branquias secas', 'Saco de aire', 'Larva respiradora', 'Burbuja de ámbar', 'Branquias'], values: T_EX2, costs: [110, 190, 290, 420, 585] },
+    tramp: { names: ['Trampolín de hueso', 'Tendones de gusano', 'Lona de escamas', 'Garras de anclaje', 'Corazón de lava', 'Géiser'], values: [175, 305, 460, 625, 836, 1102] },
+    cold: { names: ['Simbionte', 'Capa de escamas', 'Caparazón', 'Traje de magma', 'Coraza de ámbar', 'Traje de coral'] },
+    o2: { names: ['Bosque a la espalda', 'Branquias secas', 'Saco de aire', 'Larva respiradora', 'Burbuja de ámbar', 'Branquias'] },
   },
   t908: {
-    tramp: { names: ['Trampolín de coral', 'Muelles de tentáculo', 'Lona de medusa', 'Ventosas gigantes', 'Corriente eléctrica', 'Lomo de ballena'], values: [180, 315, 475, 645, 862, 1137], costs: [150, 265, 410, 595, 810] },
-    cold: { names: ['Traje de coral', 'Piel de anguila', 'Coraza de nácar', 'Traje de medusa', 'Escamas eléctricas', 'Traje de espora'], values: T_EX3, costs: [115, 200, 305, 440, 610] },
-    o2: { names: ['Branquias', 'Burbuja doble', 'Concha de aire', 'Medusa respiradora', 'Bomba de marea', 'Nube de esporas'], values: T_EX3, costs: [115, 200, 305, 440, 610] },
+    tramp: { names: ['Trampolín de coral', 'Muelles de tentáculo', 'Lona de medusa', 'Ventosas gigantes', 'Corriente eléctrica', 'Lomo de ballena'], values: [180, 315, 475, 645, 862, 1137] },
+    cold: { names: ['Traje de coral', 'Piel de anguila', 'Coraza de nácar', 'Traje de medusa', 'Escamas eléctricas', 'Traje de espora'] },
+    o2: { names: ['Branquias', 'Burbuja doble', 'Concha de aire', 'Medusa respiradora', 'Bomba de marea', 'Nube de esporas'] },
   },
   z1010: {
-    tramp: { names: ['Trampolín de setas', 'Tallos dobles', 'Sombrero elástico', 'Esporas a presión', 'Mente colmena', 'Portal vivo'], values: [185, 325, 490, 665, 857, 1070], costs: [155, 275, 430, 620, 845] },
-    cold: { names: ['Traje de espora', 'Capa de micelio', 'Coraza de seta', 'Traje luminoso', 'Manto de la colmena', 'Traje eterno'], values: T_EX4, costs: [120, 205, 320, 460, 635] },
-    o2: { names: ['Nube de esporas', 'Filtro de micelio', 'Seta de aire', 'Pulmón de colmena', 'Niebla dulce', 'Aliento eterno'], values: T_EX4, costs: [120, 205, 320, 460, 635] },
+    tramp: { names: ['Trampolín de setas', 'Tallos dobles', 'Sombrero elástico', 'Esporas a presión', 'Mente colmena', 'Portal vivo'], values: [185, 325, 490, 665, 857, 1070] },
+    cold: { names: ['Traje de espora', 'Capa de micelio', 'Coraza de seta', 'Traje luminoso', 'Manto de la colmena', 'Traje eterno'] },
+    o2: { names: ['Nube de esporas', 'Filtro de micelio', 'Seta de aire', 'Pulmón de colmena', 'Niebla dulce', 'Aliento eterno'] },
   },
   v1: {
-    tramp: { names: ['Trampolín de Hubble', 'Muelles de cuarzo', 'Lona reflectante', 'Trípode gigante', 'Lente de fuego', 'Pulso de cefeida'], values: [145, 235, 350, 482, 655, 860], costs: [105, 185, 290, 415, 565] },
-    cold: { names: ['Traje eterno', 'Traje de cuarzo', 'Capa de espejos', 'Coraza dorada', 'Nevera portátil', 'Traje de Andrómeda'], values: T_SUN, costs: [340, 470, 600, 740, 880] },
-    o2: { names: ['Aliento eterno', 'Aire filtrado', 'Tanque de cuarzo', 'Bobina helada', 'Aire pulsante', 'Aire de Andrómeda'], values: T_SUNA, costs: [80, 140, 210, 300, 420] },
+    tramp: { names: ['Trampolín de Hubble', 'Muelles de cuarzo', 'Lona reflectante', 'Trípode gigante', 'Lente de fuego', 'Pulso de cefeida'], values: [145, 235, 350, 482, 655, 860] },
+    cold: { names: ['Traje eterno', 'Traje de cuarzo', 'Capa de espejos', 'Coraza dorada', 'Nevera portátil', 'Traje de Andrómeda'] },
+    o2: { names: ['Aliento eterno', 'Aire filtrado', 'Tanque de cuarzo', 'Bobina helada', 'Aire pulsante', 'Aire de Andrómeda'] },
   },
   g212: {
-    tramp: { names: ['Trampolín de cristal', 'Muelles de amatista', 'Lona tallada', 'Diapasones', 'Prisma cargado', 'Nota perfecta'], values: [188, 332, 502, 680, 865, 1080], costs: [165, 290, 455, 655, 890] },
-    cold: { names: ['Traje de Andrómeda', 'Forro de geoda', 'Escamas de cristal', 'Traje de amatista', 'Prisma caliente', 'Traje de prisma'], values: T_EX5, costs: [125, 215, 335, 485, 670] },
-    o2: { names: ['Aire de Andrómeda', 'Polvo de cristal', 'Geoda de aire', 'Órgano de cristal', 'Tanque tallado', 'Aire de prisma'], values: T_EX5, costs: [125, 215, 335, 485, 670] },
+    tramp: { names: ['Trampolín de cristal', 'Muelles de amatista', 'Lona tallada', 'Diapasones', 'Prisma cargado', 'Nota perfecta'], values: [188, 332, 502, 680, 865, 1080] },
+    cold: { names: ['Traje de Andrómeda', 'Forro de geoda', 'Escamas de cristal', 'Traje de amatista', 'Prisma caliente', 'Traje de prisma'] },
+    o2: { names: ['Aire de Andrómeda', 'Polvo de cristal', 'Geoda de aire', 'Órgano de cristal', 'Tanque tallado', 'Aire de prisma'] },
   },
   n640: {
-    tramp: { names: ['Trampolín de pradera', 'Patas de zancudo', 'Lona de hierba', 'Rocas flotantes', 'Cuerdas de nube', 'Isla voladora'], values: [191, 338, 512, 692, 880, 1100], costs: [175, 305, 475, 685, 930] },
-    cold: { names: ['Traje de prisma', 'Poncho de lana', 'Plumón dorado', 'Traje de nube', 'Manta de zancudo', 'Traje de cúpula'], values: T_EX6, costs: [130, 225, 350, 505, 700] },
-    o2: { names: ['Aire de prisma', 'Brisa en bote', 'Molinillo', 'Calabaza de aire', 'Nube atada', 'Aire de cúpula'], values: T_EX6, costs: [130, 225, 350, 505, 700] },
+    tramp: { names: ['Trampolín de pradera', 'Patas de zancudo', 'Lona de hierba', 'Rocas flotantes', 'Cuerdas de nube', 'Isla voladora'], values: [191, 338, 512, 692, 880, 1100] },
+    cold: { names: ['Traje de prisma', 'Poncho de lana', 'Plumón dorado', 'Traje de nube', 'Manta de zancudo', 'Traje de cúpula'] },
+    o2: { names: ['Aire de prisma', 'Brisa en bote', 'Molinillo', 'Calabaza de aire', 'Nube atada', 'Aire de cúpula'] },
   },
   romano: {
-    tramp: { names: ['Trampolín de zafiro', 'Muelles de osmio', 'Lona de zafiro', 'Pararrayos', 'Condensador azul', 'Erupción azul'], values: [150, 245, 365, 502, 682, 895], costs: [120, 210, 325, 465, 635] },
-    cold: { names: ['Traje de cúpula', 'Traje de zafiro', 'Doble cúpula', 'Coraza de osmio', 'Río helado', 'Traje intergaláctico'], values: T_SUN, costs: [380, 520, 670, 820, 980] },
-    o2: { names: ['Aire de cúpula', 'Botella de zafiro', 'Filtro azul', 'Tanque blindado', 'Aire glacial', 'Aire intergaláctico'], values: T_SUNA, costs: [90, 155, 235, 335, 470] },
+    tramp: { names: ['Trampolín de zafiro', 'Muelles de osmio', 'Lona de zafiro', 'Pararrayos', 'Condensador azul', 'Erupción azul'], values: [150, 245, 365, 502, 682, 895] },
+    cold: { names: ['Traje de cúpula', 'Traje de zafiro', 'Doble cúpula', 'Coraza de osmio', 'Río helado', 'Traje intergaláctico'] },
+    o2: { names: ['Aire de cúpula', 'Botella de zafiro', 'Filtro azul', 'Tanque blindado', 'Aire glacial', 'Aire intergaláctico'] },
   },
   r1500: {
-    tramp: { names: ['Trampolín de cuerda', 'Engranajes', 'Lona de malla', 'Pistones', 'Caldera', 'Gran resorte'], values: [195, 346, 524, 708, 900, 1125], costs: [190, 330, 515, 740, 1005] },
-    cold: { names: ['Traje intergaláctico', 'Chapa remachada', 'Forro de cobre', 'Armadura a vapor', 'Caldera de bolsillo', 'Traje de relojero'], values: T_EX7, costs: [140, 240, 375, 540, 750] },
-    o2: { names: ['Aire intergaláctico', 'Fuelle', 'Válvula de latón', 'Tanque remachado', 'Pulmón mecánico', 'Aire de relojero'], values: T_EX7, costs: [140, 240, 375, 540, 750] },
+    tramp: { names: ['Trampolín de cuerda', 'Engranajes', 'Lona de malla', 'Pistones', 'Caldera', 'Gran resorte'], values: [195, 346, 524, 708, 900, 1125] },
+    cold: { names: ['Traje intergaláctico', 'Chapa remachada', 'Forro de cobre', 'Armadura a vapor', 'Caldera de bolsillo', 'Traje de relojero'] },
+    o2: { names: ['Aire intergaláctico', 'Fuelle', 'Válvula de latón', 'Tanque remachado', 'Pulmón mecánico', 'Aire de relojero'] },
   },
   q88: {
-    tramp: { names: ['Trampolín de farolas', 'Muelles de neón', 'Lona de luciérnaga', 'Raíces de luz', 'Relámpago frío', 'Aurora'], values: [198, 352, 534, 722, 918, 1145], costs: [200, 350, 545, 785, 1065] },
-    cold: { names: ['Traje de relojero', 'Capa nocturna', 'Piel de luciérnaga', 'Traje de neón', 'Manto de aurora', 'Traje sin fondo'], values: T_EX8, costs: [145, 255, 395, 570, 790] },
-    o2: { names: ['Aire de relojero', 'Farolillo de aire', 'Alga luminosa', 'Burbuja de neón', 'Respiro nocturno', 'Aire sin fondo'], values: T_EX8, costs: [145, 255, 395, 570, 790] },
+    tramp: { names: ['Trampolín de farolas', 'Muelles de neón', 'Lona de luciérnaga', 'Raíces de luz', 'Relámpago frío', 'Aurora'], values: [198, 352, 534, 722, 918, 1145] },
+    cold: { names: ['Traje de relojero', 'Capa nocturna', 'Piel de luciérnaga', 'Traje de neón', 'Manto de aurora', 'Traje sin fondo'] },
+    o2: { names: ['Aire de relojero', 'Farolillo de aire', 'Alga luminosa', 'Burbuja de neón', 'Respiro nocturno', 'Aire sin fondo'] },
   },
   agujero: {
-    tramp: { names: ['Trampolín anclado', 'Cadenas dobles', 'Lona de neutrones', 'Freno del tiempo', 'Honda orbital', 'Horizonte de sucesos'], values: [202, 350, 520, 700, 870, 1000], costs: [215, 375, 585, 840, 1140] },
-    cold: { names: ['Traje sin fondo', 'Botas de ancla', 'Traje de gravitones', 'Coraza de neutrones', 'Escudo del disco', 'Traje imposible'], values: T_EX9, costs: [155, 270, 420, 610, 845] },
-    o2: { names: ['Aire sin fondo', 'Aire comprimido x9', 'Tanque de plomo', 'Bucle de aire', 'Reloj de aire', 'Aire imposible'], values: T_EX9, costs: [155, 270, 420, 610, 845] },
+    tramp: { names: ['Trampolín anclado', 'Cadenas dobles', 'Lona de neutrones', 'Freno del tiempo', 'Honda orbital', 'Horizonte de sucesos'], values: [202, 350, 520, 700, 870, 1000] },
+    cold: { names: ['Traje sin fondo', 'Botas de ancla', 'Traje de gravitones', 'Coraza de neutrones', 'Escudo del disco', 'Traje imposible'] },
+    o2: { names: ['Aire sin fondo', 'Aire comprimido x9', 'Tanque de plomo', 'Bucle de aire', 'Reloj de aire', 'Aire imposible'] },
   },
 };
-// Los saltos duran menos que cuando se pusieron estos precios y dan menos monedas: se cobra el 70 %, de cinco en cinco.
-for (const U of Object.values(UPGRADES)) for (const u of Object.values(U)) u.costs = u.costs.map((c) => Math.round(c * 0.7 / 5) * 5);
-// En los sitios lejanos cada bote recupera menos (sim.js), y a cambio el último nivel llega más lejos.
-for (const [id, U] of Object.entries(UPGRADES)) if (STAGES[id].cruise) {
-  const top = (u, k) => { u.values = u.values.map((v, i) => (i === 5 ? Math.round(v * k) : v)); };
-  top(U.tramp, 1.12); if (!STAGES[id].hot) { top(U.cold, 1.2); top(U.o2, 1.2); }
-}
 export const ORDER = Object.keys(STAGES);
+// Presión: cada traje aguanta hasta una parte del camino, un poco más que el trampolín del mismo nivel. Por encima se rompe en segundos.
+// Con el cuarto no se llega: hace falta el quinto, igual que con el trampolín. Al quinto le sobra algo para los golpes, que lo desgastan.
+const HOLD = { earth: [0.38, 0.51, 0.66, 0.79, 0.86, 1.25], rest: [0.3, 0.45, 0.6, 0.74, 0.84, 1.25] };
+export const holdOf = (id, level) => (HOLD[id] ?? HOLD.rest)[level], RIP = 0.09, WEAR = 0.03;
+// Segundos de aire y de calor, según lo que se tarda en subir. Sin el último nivel, casi nunca alcanza.
+const AIR = [0.9, 1.05, 1.2, 1.35, 1.5, 4.2], HEAT = [1.2, 1.5, 1.8, 2.1, 2.5, 5.5];
+// Precios: una partida buena da unas 120 monedas. Montarlo todo cuesta unas 7 partidas en el patio y va subiendo en cada sitio.
+const TOTAL = 870, MORE = 150, SHARE = { tramp: 0.4, cold: 0.3, o2: 0.3 }, STAR = { tramp: 1, cold: 1.4, o2: 0.7 }, STEPS = [0.07, 0.12, 0.185, 0.265, 0.36];
+ORDER.forEach((id, i) => {
+  const S = STAGES[id], U = UPGRADES[id], secs = S.goalU / (S.cruise ?? 20);
+  if (id !== 'earth') { U.o2.values = AIR.map((k) => Math.round(secs * k)); U.cold.values = HEAT.map((k) => Math.round(secs * k * (S.hot ? 1.2 : 1))); }
+  if (S.hot) U.cold.values[0] = Math.round(secs * 0.4); // sin el primer traje solar casi no se aguanta
+  if (S.cruise) U.tramp.values[5] = Math.round(U.tramp.values[5] * 1.12); // aquí cada bote recupera menos (sim.js), y a cambio el último nivel llega más lejos
+  for (const k in SHARE) U[k].costs = STEPS.map((x) => Math.round((TOTAL + MORE * i) * SHARE[k] * (S.hot ? STAR[k] : 1) * x / 5) * 5); // en las estrellas, el traje es lo más caro
+});
 export const MAX_LEVEL = 5;
 
 const ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
