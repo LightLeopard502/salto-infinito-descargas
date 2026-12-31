@@ -113,7 +113,7 @@ function home() {
   mode = 'home'; ending = false; clearFx(); demo(); world.camY = 2.6; world.home = 1; show('home'); setWind(0);
   $('best').textContent = data.best[data.stage] ? `Récord ${fmt(data.best[data.stage])}` : `${STAGES[data.stage].goalName.replace(' negro', '')} a ${fmt(STAGES[data.stage].metres)}`;
   places(); logoRoom(); $('homeMachine').classList.toggle('hot', canPull() || owed(data).length > 0);
-  safeNote(); roll(data); schedule(data); $('homeToday').classList.toggle('hot', pending(data.daily)); $('homeCoins').textContent = fmtInt(data.coins);
+  safeNote(); roll(data); schedule(data); const due = pending(data.daily); $('homeToday').classList.toggle('hot', due > 0); $('homeToday').dataset.n = due; $('homeToday').setAttribute('aria-label', due ? `Hoy: ${due} por recoger` : 'Hoy'); $('homeCoins').textContent = fmtInt(data.coins);
 }
 function start() {
   unlock(); if (!data.learned) return learn();

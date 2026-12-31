@@ -202,3 +202,9 @@ a.slab{text-decoration:none;font-family:Bungee,Impact,sans-serif;text-transform:
 #drop.hot{outline:3px solid var(--gold)}#drop.hot b{animation:point .4s steps(2) infinite alternate}
 #home.news #play span{visibility:hidden}@media(max-height:620px){#home.news #homeMachine,#home.news #homeToday{top:38%}}#shop .bar .money{background:var(--ink);padding:4px 10px}
 #noteSay u{max-width:130px}
+/* Algo por recoger en Hoy: dorado, con el número y dando botes */
+#home #homeToday.hot{--f:var(--gold);--s:#a8761a;--ic:var(--red);color:var(--ink);animation:hop 1.5s infinite}
+#homeToday.hot::after{content:attr(data-n);right:-9px;top:-11px;width:28px;height:28px;background:var(--red);color:#fff;font:400 15px/22px Bungee,Impact,sans-serif;text-align:center;box-sizing:border-box}
+@keyframes hop{0%,42%,100%{translate:0 0;scale:1}8%{translate:0 2px;scale:1.08 .9}18%{translate:0 -14px;scale:.96 1.07}28%{translate:0 0;scale:1.06 .94}35%{translate:0 -4px;scale:1}}
+#done:not([hidden]),#claim:not(:disabled),#tasks button.slab{animation:beat 1.1s infinite}@keyframes beat{0%,50%,100%{scale:1}18%{scale:1.03}}
+@media(prefers-reduced-motion:reduce){#home #homeToday.hot,#done,#claim,#tasks button.slab{animation:none!important}}

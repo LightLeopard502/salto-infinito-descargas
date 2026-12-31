@@ -39,4 +39,4 @@ export const prizeNow = (d) => PRIZES[d.n % PRIZES.length];
 export function claim(data, today = dayOf()) { const d = data.daily; if (!canClaim(d, today)) return 0; const p = prizeNow(d); d.got = today; d.n++; data.coins += p; return p; }
 export function collect(data, i) { const m = data.daily.list[i]; if (!m || !ready(m)) return 0; m.paid = true; data.coins += m.pay; return m.pay; }
 export function count(d, k, n = 1) { for (const m of d?.list ?? []) if (m.k === k) m.have = Math.min(m.goal, TASKS[k].run ? Math.max(m.have, n) : m.have + n); }
-export const pending = (d) => canClaim(d) || d.list.some(ready);
+export const pending = (d) => (canClaim(d) ? 1 : 0) + d.list.filter(ready).length; // cuántas cosas hay por recoger
