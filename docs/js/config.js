@@ -293,7 +293,7 @@ export const RULES = {
   moon: { name: 'Paso lunar', say: 'En la Luna, cada aro vale doble', ring: 2 },
   mars: { name: 'Tormenta de polvo', say: 'Ráfagas de viento: van y vienen', wind: 1.7, gust: 7 },
   jupiter: { name: 'Chorros de gas', say: 'Hay el doble de turbos: súbete a ellos', turbo: 2 },
-  europa: { name: 'Hielo', say: 'Todo resbala: cuesta frenar', slip: 0.6 },
+  europa: { name: 'Hielo', say: 'Todo resbala: cuesta frenar', slip: 0.78 },
   saturn: { name: 'Mil anillos', say: 'Al caer hay muchos más aros', many: 1.5 },
   titan: { name: 'Aire espeso', say: 'Aquí se cae despacio: aprovecha los aros', soft: 48, many: 1.2 },
   uranus: { name: 'Planeta tumbado', say: 'La plataforma va de lado a lado', slide: 2.6, per: 11 },

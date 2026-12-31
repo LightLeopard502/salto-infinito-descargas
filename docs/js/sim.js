@@ -18,7 +18,7 @@ const HAZARDS = {
   moon: [{ from: 0, gap: 36, kinds: ['meteor'] }, { from: 15e3, gap: 36, kinds: ['meteor', 'meteor', 'satellite'] }],
   mars: [{ from: 0, gap: 38, kinds: ['drone', 'meteor'] }, { from: 20e3, gap: 34, kinds: ['meteor', 'satellite'] }, { from: 5e9, gap: 30, kinds: ['meteor'] }],
   jupiter: [{ from: 0, gap: 38, kinds: ['storm', 'storm', 'probe'] }, { from: 100e3, gap: 34, kinds: ['meteor', 'satellite'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
-  europa: [{ from: 0, gap: 38, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 34, kinds: ['ice', 'satellite', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
+  europa: [{ from: 0, gap: 44, kinds: ['ice', 'probe'] }, { from: 100e3, gap: 40, kinds: ['ice', 'satellite', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor'] }],
   saturn: [{ from: 0, gap: 38, kinds: ['storm', 'ice'] }, { from: 100e3, gap: 32, kinds: ['ice', 'ice', 'meteor'] }, { from: 2e9, gap: 31, kinds: ['meteor', 'ice'] }],
   titan: [{ from: 0, gap: 38, kinds: ['drone', 'storm', 'probe'] }, { from: 600e3, gap: 34, kinds: ['ice', 'satellite'] }, { from: 2e9, gap: 31, kinds: ['meteor', 'ice'] }],
   uranus: [{ from: 0, gap: 37, kinds: ['ice', 'storm'] }, { from: 100e3, gap: 32, kinds: ['ice', 'meteor'] }],
@@ -262,8 +262,8 @@ export class Sim {
       const y = this.hazY, m = toMetres(s, y);
       const z = HAZARDS[s.id].findLast((h) => m >= h.from);
       const t = z.kinds[Math.floor(R() * z.kinds.length)], k = KIND[t];
-      const dir = R() < 0.5 ? -1 : 1;
-      this.objs.push({ t, x: (R() * 2 - 1) * 3.8, y: y + (k.vy ? 6 : 0), r: k.r, vx: dir * k.v * (0.8 + R() * 0.4), vy: k.vy || 0, wrap: k.wrap, bad: true, seed: R(), burn: s.hasAir && m < 130e3 });
+      const dir = R() < 0.5 ? -1 : 1, wall = Math.abs(this.x) > 3.7 && R() < 0.5; // quien sube pegado al borde también tiene que esquivar
+      this.objs.push({ t, x: wall ? Math.sign(this.x) * (FIELD - R() * 0.7) : (R() * 2 - 1) * 3.8, y: y + (k.vy ? 6 : 0), r: k.r, vx: dir * k.v * (0.8 + R() * 0.4) * (wall ? 0.12 : 1), vy: k.vy || 0, wrap: k.wrap, bad: true, seed: R(), burn: s.hasAir && m < 130e3 });
       this.hazY += z.gap * (s.cruise ? s.goalU / 500 : 1) * (0.75 + R() * 0.5) * (1.15 + 0.2 * this.help) * Math.max(0.45, 0.93 ** this.zone); // viaje más largo y rápido: obstáculos más separados
     }
     while (this.turboY < top) {

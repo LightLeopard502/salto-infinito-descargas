@@ -380,7 +380,8 @@ $('tasks').addEventListener('click', (e) => { const b = e.target.closest('[data-
 
 // ---------- Reto a un amigo: el récord va dentro de un código que se manda por mensaje ----------
 let foe = null, foePassed = false; // el rival más cercano por encima de tu récord en este sitio
-const whole = (id, m) => m >= STAGES[id].metres * 0.999, beats = (id, r) => data.best[id] >= r.m || (whole(id, r.m) && whole(id, data.best[id]));
+const whole = (id, m) => !!STAGES[id].next && m >= STAGES[id].metres * 0.999, // en el último sitio no hay meta: cuenta la distancia
+  beats = (id, r) => data.best[id] >= r.m || (whole(id, r.m) && whole(id, data.best[id]));
 function pickFoe(id) { foe = data.rivals.filter((r) => r.place === id && !r.won).sort((a, b) => a.m - b.m)[0] ?? null; foePassed = false; if (foe) foe = { ...foe, u: toUnits(STAGES[id], foe.m) }; }
 // Da por superados los retos de este sitio: paga cada uno (hasta tres al día) y deja apuntado que hay que decírselo a quien retó.
 const BEAT_PAY = 100;
@@ -523,7 +524,7 @@ function handle(e) {
   if (e.type === 'apex' && sim.hoopN && sim.apex >= 60) tip('ring', 'Cae por los aros: dan monedas y más impulso');
   if (e.type === 'ring') { sfx.ring(e.i); buzz(12); if (sim.rings >= 3) say(`¡${Math.round(sim.rings)} aros!`, 'gold', 0.7); }
   if (e.type === 'turbo') { sfx.turbo(); buzz(30); say('¡Turbo!', 'good', 0.8); }
-  if (e.type === 'zone') { sfx.win(); buzz([40, 40, 80]); $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'go'; const n = 2199 + e.n; say(e.n === 1 ? '¡X-2200! Ya no hay final' : `¡X-${n}!`, 'gold', 2.2); $('goalName').textContent = `X-${n + 1}`; $('goalM').textContent = fmt(sim.stage.metres * (e.n + 1)); }
+  if (e.type === 'zone') { sfx.win(); buzz([40, 40, 80]); const n = 2199 + e.n; say(e.n === 1 ? '¡X-2200! Ya no hay final' : `¡X-${n}!`, 'gold', 2.2); $('goalName').textContent = `X-${n + 1}`; $('goalM').textContent = fmt(sim.stage.metres * (e.n + 1)); }
   if (e.type === 'torn') { sfx.hit(); buzz([50, 30, 50]); say('¡El traje se rompe!', 'bad', 1.4); }
   if (e.type === 'launch') {
     sfx.launch(e.q); buzz(e.q === 'perfect' ? 35 : 15);
