@@ -154,6 +154,31 @@ function lessonTick(dt) { // devuelve a qué velocidad va el tiempo
   if (L.step === 'drop') return s.brake ? 1 : 0.12;
   return 1;
 }
+// Visita guiada al acabar el tutorial: la primera mejora en el Taller y para qué sirve cada botón. Se toca para seguir.
+const TOUR = [
+  ['shop', () => $('shopCoins').parentNode, 'Las monedas que coges saltando se gastan aquí, en el Taller'],
+  ['shop', () => $('cats'), 'El trampolín te sube más alto, el traje aguanta el frío y la presión, y el oxígeno te deja respirar'],
+  ['shop', () => $('buy'), () => ($('buy').disabled ? 'Con este botón montas la mejora cuando te llegan las monedas' : 'Ya tienes para la primera. ¡Móntala!'), () => { if ($('buy').disabled) return 0; $('buy').click(); return 900; }],
+  ['home', () => $('homeShop'), 'Al Taller se vuelve desde aquí. Mejora las tres cosas: hacen falta todas para llegar'],
+  ['home', () => $('homeMachine'), 'En la máquina salen skins y monedas'],
+  ['home', () => $('homeDress'), 'En Vestir te pones las skins y cambias los colores'],
+  ['home', () => $('homeToday'), 'En Hoy tienes un premio diario, misiones y retos con amigos'],
+  ['home', () => $('homeMap'), 'En Ruta ves todos los sitios y tus récords'],
+];
+let step = -1, hop = 0;
+function tour() { step = -1; nextStep(); }
+function nextStep() {
+  clearTimeout(hop); hop = 0; const S = TOUR[++step]; if (!S) { endTour(); return begin(data.stage); }
+  if (mode !== S[0]) (S[0] === 'shop' ? shop(home) : home()); $('coach').hidden = false; drawStep();
+}
+function drawStep() {
+  const S = TOUR[step]; if (!S || $('coach').hidden) return; const q = S[1]().getBoundingClientRect(), p = 7, low = q.top + q.height / 2 > innerHeight / 2, s = $('spot').style;
+  s.left = `${q.left - p}px`; s.top = `${q.top - p}px`; s.width = `${q.width + 2 * p}px`; s.height = `${q.height + 2 * p}px`;
+  $('coachText').textContent = typeof S[2] === 'function' ? S[2]() : S[2]; $('coachN').textContent = `${step + 1} de ${TOUR.length} · Toca para seguir`;
+  const b = $('coachBox').style; b.top = low ? 'auto' : `${q.bottom + 26}px`; b.bottom = low ? `${innerHeight - q.top + 26}px` : 'auto';
+}
+function endTour() { clearTimeout(hop); hop = 0; step = -1; $('coach').hidden = true; }
+$('coach').addEventListener('click', (e) => { if (hop) return; if (e.target.id === 'coachSkip') { endTour(); return begin(data.stage); } const wait = TOUR[step][3]?.() ?? 0; if (wait) { $('coach').classList.add('wait'); hop = setTimeout(() => { $('coach').classList.remove('wait'); nextStep(); }, wait); } else nextStep(); });
 function lessonEvent(e) {
   const L = lesson;
   if (e.type === 'launch') { // altura de sobra para practicar
@@ -590,7 +615,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 // La música arranca al abrir el juego. El navegador no deja que suene hasta el primer toque, y el iPhone puede cortarla después: se intenta en cada toque.
 for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, unlock); unlock();
 addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); // en los campos hace falta para pegar
-addEventListener('resize', () => { world.resize(); if (mode === 'home') logoRoom(); if (paused) world.frame(sim, 0, clock, 'play'); });
+addEventListener('resize', () => { requestAnimationFrame(drawStep); world.resize(); if (mode === 'home') logoRoom(); if (paused) world.frame(sim, 0, clock, 'play'); });
 
 click('play', start); click('again', start); click('playMoon', start);
 click('homeShop', () => shop(home)); click('toShop', () => shop(backOver));
@@ -601,7 +626,7 @@ const canDrop = () => (sim.phase === 'up' ? 25 : 90);
 function goDown() { holdOff(); if (mode !== 'play' || paused || $('drop').hidden) return; if (!lesson) return sim.leave(); sim.drop(); if (lesson.step === 'drop') teach('fall', 'Cae dentro de la lona'); }
 $('drop').addEventListener('pointerdown', () => { holdOff(); $('drop').classList.add('held'); holdT = setTimeout(goDown, 450); });
 for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('drop').addEventListener(t, () => { if (holdT && t === 'pointerup' && !lesson) say('Mantén pulsado', '', 0.9); holdOff(); });
-click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', learn); click('readyGo', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', () => { show(null); resume = 1.8; });
+click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', learn); click('readyGo', tour); click('readySkip', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', () => { show(null); resume = 1.8; });
 // Dejarlo vale lo mismo que Bajar; si ya no se podía bajar, se paga como una caída
 click('quit', () => { paused = false; if (lesson) { endLesson(); save(data); return home(); } show(null); sim.die(sim.u > canDrop() ? 'down' : 'left'); }); click('toHome', home);
 for (const el of document.querySelectorAll('.gift')) el.addEventListener('click', () => { data.coins += 500; save(data); sfx.coin(); if (mode === 'machine') drawMachine(); else drawShop(); });
@@ -646,6 +671,7 @@ click('tune', () => { data.music = !data.music; save(data); tuneUi(); });
 let hushed = false; // «ahora no» vale hasta cerrar la app
 function news(g) {
   if (g.off) {
+    endTour();
     if (mode === 'play') setWind(0); mode = 'off'; ending = false; endLesson(); for (const e of document.querySelectorAll('section')) e.hidden = e.id !== 'off'; $('hud').hidden = true;
     $('offText').textContent = g.message || (g.url ? 'Esta versión de prueba ya no funciona. Instala la nueva para seguir jugando.' : 'Esta versión de prueba ya no funciona. ¡Gracias por jugar!'); $('offGo').textContent = g.label || 'Descargar la nueva'; $('offGo').hidden = !g.url; if (g.url) $('offGo').href = g.url; return;
   }
@@ -655,7 +681,7 @@ function news(g) {
 click('later', () => { hushed = true; $('update').hidden = true; taken(); });
 
 // Botón Atrás de Android: devuelve false cuando toca salir de la app.
-window.atras = () => { if (mode === 'home' || mode === 'off') return false; if (mode === 'play') pause(!paused); else if (mode === 'shop') shopBack(); else if (mode === 'dress') undress(); else if (mode === 'album') machine(); else if (mode === 'today') todayBack(); else if (mode === 'duel') duelBack(); else if (mode === 'config') setBack(); else if (mode === 'machine') { if (world.machine.busy) world.machine.skip(); else machineBack(); } else home(); return true; };
+window.atras = () => { if (step >= 0) { endTour(); home(); return true; } if (mode === 'home' || mode === 'off') return false; if (mode === 'play') pause(!paused); else if (mode === 'shop') shopBack(); else if (mode === 'dress') undress(); else if (mode === 'album') machine(); else if (mode === 'today') todayBack(); else if (mode === 'duel') duelBack(); else if (mode === 'config') setBack(); else if (mode === 'machine') { if (world.machine.busy) world.machine.skip(); else machineBack(); } else home(); return true; };
 
 sound(); tuneUi(); testUi(); home(); 
 // La intro dura lo justo para verse entera, aunque el juego cargue antes
