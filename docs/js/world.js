@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 import { makeKid, makeTrampoline, makeYard, makeGround, makeSkyDecor, makeStation, makeOrbitDecor, makeLogo, makeWorkshop, planetTexture, SKY as BASE_SKY } from './models.js';
 import { makeGas, makeAlien, ALIEN_SKY } from './alien.js';
 import { galaxyArt, FAR_SKY } from './galaxias.js';
+import { PLACE_SKY, lookOf } from './obstaculos.js';
 import { makeMoonland, makeFlyby } from './moons.js';
 import { makeMachine } from './machine.js';
 import { WHO } from './looks.js';
@@ -10,7 +11,7 @@ import { THINGS } from './objetos.js';
 import { LOOK, seasonOf, dressYard, makeKeepsake, makeGarland } from './seasons.js';
 import { CONTACT, FIELD, FLYBY, GALAXIES, ORDER, STAGES, ZONE } from './config.js';
 
-const SKY = { ...BASE_SKY, ...ALIEN_SKY, ...FAR_SKY };
+const SKY = { ...BASE_SKY, ...ALIEN_SKY, ...FAR_SKY, ...PLACE_SKY };
 const TOP = 1; // altura de la lona sobre el suelo
 const PITCH = 0.17, HOR = Math.tan(PITCH) / Math.tan(Math.PI / 8); // cámara algo picada, para ver los bloques por arriba
 const VIEW = 22; // unidades visibles de alto
@@ -234,7 +235,7 @@ export class World {
     for (const k in this.pools) this.pools[k].n = 0;
     if (sim) for (const o of sim.objs) {
       if (o.gone || Math.abs(o.y + TOP - this.camY) > this.view * 0.62) continue;
-      const kind = o.t === 'bird' && this.season === 'otoño' ? 'bat' : o.t === 'heat' && sim.stage.hot ? 'cool' : o.t === 'thing' ? `thing:${sim.stage.id}` : o.t, p = this.pools[kind] ??= { n: 0, all: [] };
+      const kind = o.t === 'bird' && this.season === 'otoño' ? 'bat' : o.t === 'heat' && sim.stage.hot ? 'cool' : o.t === 'thing' ? `thing:${sim.stage.id}` : o.bad ? lookOf(sim.stage.id, o.t) : o.t, p = this.pools[kind] ??= { n: 0, all: [] };
       let g = p.all[p.n];
       if (!g) { g = SKY[kind](); p.all.push(g); this.scene.add(g); }
       p.n++; g.visible = true; g.position.set(o.x, o.y + TOP, 0); g.userData.tick(t, o);

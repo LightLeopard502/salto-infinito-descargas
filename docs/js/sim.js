@@ -7,7 +7,7 @@ export const TOUCH = { perfect: 1, good: 0.6, early: 0.1, none: 0 };
 const BASE = 10, REFILL = 0.5, REFILL_DECAY = 0.6;
 
 // Qué obstáculos salen en cada franja (en metros sobre el punto de salida).
-const HAZARDS = {
+export const HAZARDS = {
   earth: [
     { from: 0, gap: 44, kinds: ['bird', 'bird', 'drone'] },
     { from: 800, gap: 38, kinds: ['balloon', 'bird', 'balloon'] },
@@ -40,7 +40,7 @@ const HAZARDS = {
   q88: [{ from: 0, gap: 36, kinds: ['jelly', 'ray', 'fly'] }, { from: 5e6, gap: 31, kinds: ['jelly', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
   agujero: [{ from: 0, gap: 35, kinds: ['rock', 'meteor', 'junk'] }, { from: 1e13, gap: 31, kinds: ['rock', 'meteor'] }, { from: 1e17, gap: 30, kinds: ['ufo', 'meteor'] }],
 };
-const KIND = {
+export const KIND = {
   bird: { r: 0.55, v: 2.4 }, drone: { r: 0.7, v: 3.4 }, balloon: { r: 1.25, v: 0.7 },
   probe: { r: 1.0, v: 0.9 }, plane: { r: 1.0, v: 6, wrap: 9 }, satellite: { r: 0.95, v: 2 }, junk: { r: 0.8, v: 3 }, meteor: { r: 0.8, v: 2.6, vy: -5 },
   storm: { r: 1.0, v: 1.6 }, ice: { r: 0.85, v: 1.8, vy: -3 }, ray: { r: 1.0, v: 2.8 }, fly: { r: 0.65, v: 3.6 }, jelly: { r: 0.9, v: 0.9 }, ufo: { r: 1.0, v: 4.4 }, flare: { r: 0.9, v: 2, vy: 2.5 },
