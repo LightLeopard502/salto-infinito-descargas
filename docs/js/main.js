@@ -128,7 +128,7 @@ const topped = (id) => Object.values(data.levels[id]).every((l) => l === MAX_LEV
 function begin(stage) {
   mode = 'play'; paused = false; ending = false; acc = 0; mark = 0; endLesson();
   sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = sayT = looks = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.kid.style = data.style; world.setStage(stage, data.levels[stage]); world.arrive = 0;
-  $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null); resume = 0; $('count').hidden = true; later = [];
+  $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = seen = 0; fulls = []; pickFoe(stage); show(null); resume = 0; $('count').hidden = true; later = [];
   if (!data.runs) taught = false; const R = RULES[stage]; if (R) tip(`rule:${stage}`, `${R.name}. ${R.say}`);
 }
 // Avisos de una sola vez, para explicar algo justo cuando pasa. Si hay otro a la vista, espera.
@@ -160,7 +160,7 @@ function lessonTick(dt) { // devuelve a qué velocidad va el tiempo
 const TOUR = [
   ['shop', () => $('shopCoins').parentNode, 'Las monedas que coges saltando se gastan aquí, en el Taller'],
   ['shop', () => $('cats'), 'El trampolín te sube más alto, el traje aguanta el frío y la presión, y el oxígeno te deja respirar'],
-  ['shop', () => $('buy'), () => ($('buy').disabled ? 'Con este botón montas la mejora cuando te llegan las monedas' : 'Ya tienes para la primera. ¡Móntala!'), () => { if ($('buy').disabled) return 0; $('buy').click(); return 900; }],
+  ['shop', () => $('buy'), () => ($('buy').disabled || data.runs ? 'Con este botón montas la mejora cuando te llegan las monedas' : 'Ya tienes para la primera. ¡Móntala!'), () => { if ($('buy').disabled || data.runs) return 0; $('buy').click(); return 900; }],
   ['home', () => $('homeShop'), 'Al Taller se vuelve desde aquí. Mejora las tres cosas: hacen falta todas para llegar'],
   ['home', () => $('homeMachine'), 'En la máquina salen skins y monedas'],
   ['home', () => $('homeDress'), 'En Vestir te pones las skins y cambias los colores'],
@@ -372,14 +372,15 @@ const nice = (c) => c.match(/.{4}/g).join('-');
 async function backup(now = false) {
   if (!BUILD || !data.backup || !data.runs || keeping || (!now && Date.now() - keepAt < 60000)) return; keeping = 1; keepAt = Date.now();
   try {
-    if (!data.vault) { data.vault = secret(16); save(data); } const said = await keep(data.vault, pack({ ...data, left: null }), weight());
+    if (!data.vault) { data.vault = secret(16); save(data); } let code = data.vault; const send = () => keep(code, pack({ ...data, vault: code, left: null }), weight()); let said = await send();
+    if (said === 'menor') { code = secret(16); said = await send(); if (said === 'si') { data.vault = code; data.told = false; } } // con ese código hay guardada una partida más avanzada: no se toca, y esta estrena código
     if (said === 'si') { data.kept = Date.now(); save(data); safeNote(); if (mode === 'config') drawVault(); }
   } finally { keeping = 0; }
 }
 // Una vez, ya con algo que perder: enseña el código para apuntarlo
 function safeNote() { if (mode !== 'home' || data.told || !data.kept || data.open.length < 2 || !$('note').hidden || ['update', 'install', 'taken'].some((k) => !$(k).hidden)) return; note(`<b>Tu partida ya tiene copia</b>Apunta este código por si cambias de móvil: <u>${nice(data.vault)}</u>`, () => { data.told = true; save(data); }); }
 let noted = null;
-function note(html, done) { noted = done; $('noteSay').innerHTML = html; $('note').hidden = false; $('home').classList.add('news'); if (mode === 'home') logoRoom(); }
+function note(html, done) { noted = done; $('noteSay').innerHTML = html; $('note').hidden = false; $('home').classList.add('news', 'noting'); if (mode === 'home') logoRoom(); }
 const once = (what) => { if (!BUILD || !data.stats || !online() || data.counted.includes(what)) return; data.counted.push(what); save(data); tally1(what); };
 
 function finish() {
@@ -413,11 +414,11 @@ function arrived() {
 // ---------- Hoy: premio diario y misiones ----------
 const STORE = ['shop', 'lab', 'dress', 'machine', 'album']; // aquí suena la canción de la tienda
 const VOL = { home: 0.9, play: 0.85, over: 0.5, off: 0 }; // volumen de la música en cada pantalla
-let perfects = 0, todayBack = home, duelBack = home;
+let seen = 0, perfects = 0, todayBack = home, duelBack = home;
 function backOver() { mode = 'over'; $('total').textContent = fmtInt(data.coins); $('toShop').classList.toggle('hot', canBuy()); drawDone(); show('over'); }
 function mission(e) {
   const d = data.daily;
-  if (e.type === 'coin') { count(d, 'coins'); count(d, 'coinsRun', sim.coins); }
+  if (sim.coins > seen) { count(d, 'coins', sim.coins - seen); count(d, 'coinsRun', seen = sim.coins); } // también las de aros y rachas: las mismas que enseña el marcador
   if (e.type === 'pack') count(d, 'pack');
   if (e.type === 'launch') { count(d, 'bounce'); if (e.q === 'perfect') { count(d, 'perfect'); count(d, 'combo', e.combo); count(d, 'perfectRun', ++perfects); } }
 }
@@ -550,7 +551,7 @@ function hud(dt) {
   const low = Math.min(sim.air, sim.heat);
   $('frost').style.opacity = Math.max(0, 1 - sim.heat / 0.45); $('dark').style.opacity = Math.max(0, 1 - sim.air / 0.4) * 0.85;
   warnT -= dt; if (low < 0.3 && warnT <= 0 && sim.state === 'play') { sfx.warn(); warnT = 0.35 + low; }
-  $('me').style.transform = `translateY(-${sim.zone ? Math.max(0, (sim.u - S.goalU) % ZONE) : Math.min(100, sim.u / S.goalU * 100)}%)`;
+  $('me').style.transform = `translateY(-${sim.zone && sim.u >= S.goalU ? (sim.u - S.goalU) % ZONE / ZONE * 100 : Math.min(100, sim.u / S.goalU * 100)}%)`;
   bestU ??= toUnits(S, data.best[S.id]);
   $('bestMark').style.transform = `translateY(-${Math.min(100, bestU / S.goalU * 100)}%)`; $('bestMark').hidden = !bestU; $('foe').hidden = !foe; if (foe) $('foe').style.transform = `translateY(-${Math.min(100, foe.u / S.goalU * 100)}%)`;
   for (const [i, el] of [...$('thingMarks').children].entries()) { el.hidden = !sim.things.some((p) => p.n === i); el.style.transform = `translateY(-${AT[i] * 100}%)`; }
@@ -639,13 +640,14 @@ const pointers = new Map(); let downAt = 0, downBy = -1;
 const SHOWN = ['shop', 'dress', 'machine']; // aquí el dedo gira lo que se ve en el escaparate
 $('touch').addEventListener('pointerdown', (e) => {
   if (SHOWN.includes(mode)) { unlock(); if (pointers.size) return; pointers.set(e.pointerId, e.clientX); world.grab(); try { $('touch').setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ } return; }
-  if (mode !== 'play' || paused) return; unlock();
+  if (mode !== 'play' || (paused && !(resume > 0))) return; unlock();
   pointers.set(e.pointerId, e.clientX); try { $('touch').setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ }
+  if (paused) return; // en la cuenta atrás el dedo ya se puede ir poniendo
   downAt = e.clientX; downBy = e.pointerId; sim.tap();
 });
 $('touch').addEventListener('pointermove', (e) => {
   if (SHOWN.includes(mode) && pointers.has(e.pointerId)) { world.twist((e.clientX - pointers.get(e.pointerId)) / innerWidth * Math.PI * 2); pointers.set(e.pointerId, e.clientX); return; }
-  if (!pointers.has(e.pointerId) || mode !== 'play' || paused) return;
+  if (!pointers.has(e.pointerId) || mode !== 'play') return; if (paused) { pointers.set(e.pointerId, e.clientX); return; }
   if (e.pointerId === downBy && Math.abs(e.clientX - downAt) > 9) { sim.untap(); downBy = -1; } // era para moverse, no para botar
   const dx = (e.clientX - pointers.get(e.pointerId)) / world.unitPx * 1.35; if (lesson) lesson.moved += Math.abs(dx); sim.steer(dx); pointers.set(e.pointerId, e.clientX);
 });
@@ -653,10 +655,12 @@ for (const t of ['pointerup', 'pointercancel']) $('touch').addEventListener(t, (
 addEventListener('keydown', (e) => {
   if (mode !== 'play') return;
   if (e.key === 'ArrowLeft') sim.steer(-0.7); else if (e.key === 'ArrowRight') sim.steer(0.7);
-  else if (e.key === ' ' && !e.repeat) { e.preventDefault(); sim.tap(); } else if (e.key === 'ArrowDown' && !$('drop').hidden) goDown(); else if (e.key === 'Escape') pause(!paused);
+  else if (e.key === ' ' && !e.repeat) { e.preventDefault(); sim.tap(); } else if (e.key === 'ArrowDown' && !$('drop').hidden) goDown(); else if (e.key === 'Escape') flipPause();
 });
 let resume = 0; // cuenta atrás al salir de la pausa
-function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; resume = 0; $('count').hidden = true; holdOff(); pointers.clear(); setWind(0); show(p ? 'pause' : null); }
+function goOn() { if (mode !== 'play' || !paused || !$('fix').hidden) return; show(null); resume = 1.8; }
+const flipPause = () => (paused && !(resume > 0) ? goOn() : pause(true)); // Atrás y Escape: durante la cuenta atrás, otra vez en pausa
+function pause(p) { if (mode !== 'play' || ending || sim.state !== 'play') return; paused = p; resume = 0; $('count').hidden = true; holdOff(); if (p) pointers.clear(); setWind(0); show(p ? 'pause' : null); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); schedule(data); } else { if (mode === 'home') home(); if (mode === 'today') today(); if (refused && allowed()) window.permiso(true); } sleep(document.hidden); });
 // La música arranca al abrir el juego. El navegador no deja que suene hasta el primer toque, y el iPhone puede cortarla después: se intenta en cada toque.
 for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(k, unlock); unlock();
@@ -672,7 +676,8 @@ const canDrop = () => (sim.phase === 'up' ? 25 : 90);
 function goDown() { holdOff(); if (mode !== 'play' || paused || $('drop').hidden) return; if (!lesson) return sim.leave(); sim.drop(); if (lesson.step === 'drop') teach('fall', 'Cae dentro de la lona'); }
 $('drop').addEventListener('pointerdown', () => { holdOff(); $('drop').classList.add('held'); holdT = setTimeout(goDown, 450); });
 for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('drop').addEventListener(t, () => { if (holdT && t === 'pointerup' && !lesson) say('Mantén pulsado', '', 0.9); holdOff(); });
-click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', learn); click('readyGo', tour); click('readySkip', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', () => { show(null); resume = 1.8; });
+click('skip', () => { data.learned = true; save(data); begin(data.stage); }); click('relearn', () => { if (!lesson && sim.state === 'play') { sim.die(sim.u > canDrop() ? 'down' : 'left'); sim.events.length = 0; finish(); } learn(); }); // la partida a medias se cobra como al dejarla
+ click('readyGo', tour); click('readySkip', () => begin(data.stage)); click('pauseBtn', () => pause(true)); click('resume', goOn);
 // Dejarlo vale lo mismo que Bajar; si ya no se podía bajar, se paga como una caída
 click('quit', () => { paused = false; if (lesson) { endLesson(); save(data); return home(); } show(null); sim.die(sim.u > canDrop() ? 'down' : 'left'); }); click('toHome', home);
 for (const el of document.querySelectorAll('.gift')) el.addEventListener('click', () => { data.coins += 500; save(data); sfx.coin(); if (mode === 'machine') drawMachine(); else drawShop(); });
@@ -738,7 +743,7 @@ function news(g) {
 click('later', () => { hushed = true; $('update').hidden = true; taken(); });
 
 // Botón Atrás de Android: devuelve false cuando toca salir de la app.
-window.atras = () => { if (step >= 0) { endTour(); home(); return true; } if (mode === 'home' || mode === 'off') return false; if (mode === 'play') pause(!paused); else if (mode === 'shop') shopBack(); else if (mode === 'dress') undress(); else if (mode === 'album') machine(); else if (mode === 'today') todayBack(); else if (mode === 'duel') duelBack(); else if (mode === 'config') setBack(); else if (mode === 'lab') labBack(); else if (mode === 'machine') { if (world.machine.busy) world.machine.skip(); else machineBack(); } else home(); return true; };
+window.atras = () => { if (step >= 0) { endTour(); home(); return true; } if (mode === 'home' || mode === 'off') return false; if (mode === 'play') flipPause(); else if (mode === 'shop') shopBack(); else if (mode === 'dress') undress(); else if (mode === 'album') machine(); else if (mode === 'today') todayBack(); else if (mode === 'duel') duelBack(); else if (mode === 'config') setBack(); else if (mode === 'lab') labBack(); else if (mode === 'machine') { if (world.machine.busy) world.machine.skip(); else machineBack(); } else home(); return true; };
 
 sound(); tuneUi(); testUi(); home(); 
 // La intro dura lo justo para verse entera, aunque el juego cargue antes
@@ -783,7 +788,7 @@ function drawLab() {
 }
 $('labList').addEventListener('click', (e) => { const id = e.target.closest('[data-inv]')?.dataset.inv; if (!id) return; const kit = kitOf(data); data.kit = kit.includes(id) ? kit.filter((k) => k !== id) : [...kit, id].slice(0, SLOTS); save(data); unlock(); sfx.pack(); drawLab(); });
 click('toLab', () => lab(() => shop())); click('labBack', () => labBack()); click('arrInv', () => { home(); lab(home); });
-click('noteOk', () => { $('note').hidden = true; noted?.(); noted = null; taken(); });
+click('noteOk', () => { $('note').hidden = true; $('home').classList.remove('noting'); noted?.(); noted = null; taken(); });
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (t === 'pagehide' || document.hidden) { keepLeft(); backup(); } }, true);
 if (BUILD?.web) navigator.storage?.persist?.().catch(() => {});
 { const n = payLeft(); if (n) { note(`<b>+${fmtInt(n)} monedas</b>De la partida que se quedó a medias.`); $('homeCoins').textContent = fmtInt(data.coins); } }

@@ -50,6 +50,7 @@ const KIND = {
 // Tres maneras de estorbar: empujar a un lado, frenar en seco o rasgar el traje.
 const PUSH = ['bird', 'plane', 'storm', 'ray', 'fly', 'jelly', 'balloon'], TEAR = ['meteor', 'ice', 'shard', 'flare', 'bolt'];
 export const familyOf = (kind) => (PUSH.includes(kind) ? 'push' : TEAR.includes(kind) ? 'tear' : 'brake');
+const EDGE = FIELD + 0.3; // hasta dónde puede llevarte un empujón
 const LOW = 0.25; // por debajo de esto de aire o calor, aguantar tiene premio si luego bajas a tiempo
 
 export class Sim {
@@ -165,6 +166,7 @@ export class Sim {
     this.ax = Math.max(-push, Math.min(push, (want - this.vx) * 16));
     this.vx += this.ax * dt;
     this.x += this.vx * dt;
+    if (Math.abs(this.x) > EDGE) { this.x = Math.sign(this.x) * EDGE; this.vx = 0; } // un golpe no te saca de la pantalla
 
     if (this.phase === 'contact') {
       this.contact += dt;
