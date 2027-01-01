@@ -127,7 +127,7 @@ function goalUi(S) { const id = S.next ?? 'x2200', G = $('goal'); $('goalName').
 const topped = (id) => Object.values(data.levels[id]).every((l) => l === MAX_LEVEL); // con todo comprado, desde el primer fallo el juego ayuda un poco
 function begin(stage) {
   mode = 'play'; paused = false; ending = false; acc = 0; mark = 0; endLesson();
-  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = sayT = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.kid.style = data.style; world.setStage(stage, data.levels[stage]); world.arrive = 0;
+  sim = new Sim(data.levels[stage], stage, Math.random, topped(stage) ? Math.max(0, Math.min(6, data.fails[stage] ?? 0)) : 0, kitOf(data)); payLeft(); taught = false; quietT = sayT = looks = 0; if (!data.runs) sim.hold = sim.hold0 = Infinity; sim.things = (data.runs < 2 ? [] : missing(data, stage)).map((n) => ({ n, u: AT[n] * sim.stage.goalU })); sim.resetSky(); hotUi(sim.stage.hot); goalUi(sim.stage); world.kid.style = data.style; world.setStage(stage, data.levels[stage]); world.arrive = 0;
   $('drop').hidden = true; $('banner').className = ''; bestU = null; perfects = 0; fulls = []; pickFoe(stage); show(null); resume = 0; $('count').hidden = true; later = [];
   if (!data.runs) taught = false; const R = RULES[stage]; if (R) tip(`rule:${stage}`, `${R.name}. ${R.say}`);
 }
@@ -623,7 +623,7 @@ function advance(dt) {
   setMusic(sim.stage.id, mode === 'play' && !lesson ? sim.u / sim.stage.goalU : 0, data.music ? VOL[mode] ?? 0.65 : 0, mode === 'play' || mode === 'over' ? '' : STORE.includes(mode) ? 'tienda' : 'menu');
   if (mode === 'map' || mode === 'off' || mode === 'album' || mode === 'today' || mode === 'duel' || mode === 'config' || mode === 'lab') return;
   world.frame(sim, dt, clock, mode === 'over' ? 'play' : mode);
-  if (mode === 'play') { hud(dt); if (sim.state === 'play') setWind(sim.stage.hasAir ? Math.min(0.07, Math.abs(sim.vy) / 700) * Math.exp(-sim.metres / 9000) : 0); }
+  if (mode === 'play') { checkView(); hud(dt); if (sim.state === 'play') setWind(sim.stage.hasAir ? Math.min(0.07, Math.abs(sim.vy) / 700) * Math.exp(-sim.metres / 9000) : 0); }
 }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -757,6 +757,22 @@ if (BUILD?.web) {
   if (apple && !app && !data.noTip) { $('install').hidden = false; }
 }
 click('installOk', () => { data.noTip = true; save(data); $('install').hidden = true; taken(); });
+// ---------- Si el móvil se queda sin imagen ----------
+// Android puede quitarle la tarjeta gráfica al juego: el marcador sigue y el resto se ve negro. Se para la partida y se espera a que
+// vuelva; si no vuelve, el juego se abre de nuevo y las monedas de esa partida se pagan enteras.
+let blind = 0, looks = 0;
+function reopen() {
+  if (mode === 'play' && !lesson && sim.state === 'play') { data.left = sim.safe100 || null; save(data); mode = 'off'; } // `off`: que al cerrar no se apunte otra vez
+  location.reload();
+}
+function waitView() { clearTimeout(blind); $('fix').hidden = false; blind = setTimeout(() => (document.hidden ? waitView() : reopen()), 4000); }
+$('view').addEventListener('webglcontextlost', () => { pause(true); waitView(); });
+$('view').addEventListener('webglcontextrestored', () => { clearTimeout(blind); $('fix').hidden = true; });
+// Por si se queda negro sin avisar: se mira al empezar cada partida, cerca del suelo. Como mucho se reabre una vez cada cinco minutos.
+function checkView() {
+  if (mode !== 'play' || sim.time < [0.6, 2, 4][looks] || looks > 2 || world.camY > 150 || !$('fix').hidden) return; looks++; if (!world.black) return;
+  let at = 0; try { at = +sessionStorage.getItem('salto-negro') || 0; if (Date.now() - at < 3e5) return; sessionStorage.setItem('salto-negro', Date.now()); } catch { return; } reopen();
+}
 // Inventos: elegir los dos que se llevan
 const bits = (art, off = '') => `<svg class="px ${off}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${art.map((r, y) => [...r].map((c, x) => (c === '.' ? '' : `<path fill="${INK[c]}" d="M${x} ${y}h1v1h-1z"/>`)).join('')).join('')}</svg>`;
 let labBack = home;

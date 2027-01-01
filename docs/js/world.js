@@ -329,11 +329,19 @@ export class World {
     const N = 60, K = this.kid, keep = K.style, was = this.scene.children.map((c) => c.visible), rt = this.rt ??= new THREE.WebGLRenderTarget(N, N), cam = this.pcam ??= new THREE.PerspectiveCamera(17, 1, 0.1, 60);
     for (const c of this.scene.children) if (!c.isLight) c.visible = false; K.root.visible = true;
     const keepR = [K.root.position.clone(), K.body.rotation.y, K.root.scale.x], glass = this.scene.fog; this.scene.fog = null;
+    const c = document.createElement('canvas'); c.width = c.height = N; try { // pase lo que pase, la escena vuelve a como estaba
     K.plain = false; cam.fov = WHO[style.who].fit ? 23 : 17; cam.updateProjectionMatrix(); K.style = style; K.suit(0, 0, true); K.root.position.set(0, 0, 0); K.root.scale.setScalar(1); K.spin.rotation.set(0, 0, 0); K.body.rotation.y = 0.4; K.head.rotation.set(0, 0, 0);
-    cam.position.set(0, 2.1, 3.6); cam.lookAt(0, 1.9, 0); this.sun.position.set(-3, 5, 8); this.sun.target.position.set(0, 1.5, 0); this.hemi.intensity = 1.4; this.r.setClearColor(0, 0); this.r.setRenderTarget(rt); this.r.clear(); this.r.render(this.scene, cam); const px = new Uint8Array(N * N * 4); this.r.readRenderTargetPixels(rt, 0, 0, N, N, px); this.r.setRenderTarget(null);
-    const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N);
+    cam.position.set(0, 2.1, 3.6); cam.lookAt(0, 1.9, 0); this.sun.position.set(-3, 5, 8); this.sun.target.position.set(0, 1.5, 0); this.hemi.intensity = 1.4; this.r.setClearColor(0, 0); this.r.setRenderTarget(rt); this.r.clear(); this.r.render(this.scene, cam); const px = new Uint8Array(N * N * 4); this.r.readRenderTargetPixels(rt, 0, 0, N, N, px);
+    const x = c.getContext('2d'), im = x.createImageData(N, N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = ((N - 1 - j) * N + i) * 4, b = (j * N + i) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = 255 * (px[a + k] / 255) ** (1 / 2.2); im.data[b + 3] = px[a + 3]; }
-    x.putImageData(im, 0, 0); K.style = keep; this.scene.fog = glass; K.root.position.copy(keepR[0]); K.body.rotation.y = keepR[1]; K.root.scale.setScalar(keepR[2]); this.scene.children.forEach((o, i) => { o.visible = was[i]; }); return c;
+    x.putImageData(im, 0, 0);
+    } finally { this.r.setRenderTarget(null); K.style = keep; this.scene.fog = glass; K.root.position.copy(keepR[0]); K.body.rotation.y = keepR[1]; K.root.scale.setScalar(keepR[2]); this.scene.children.forEach((o, i) => { o.visible = was[i]; }); }
+    return c;
+  }
+  // ¿Se ha quedado la pantalla en negro? Mira cinco puntos justo después de dibujar. Cerca del suelo nunca son todos negros.
+  get black() {
+    const gl = this.r.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4); if (gl.isContextLost()) return true;
+    return [[0.5, 0.5], [0.1, 0.9], [0.9, 0.9], [0.1, 0.1], [0.9, 0.1]].every(([x, y]) => { gl.readPixels(Math.floor(w * x), Math.floor(h * y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] + px[1] + px[2] === 0; });
   }
   hideLands() { this.keepsake.visible = this.garland.visible = this.weather.visible = false; for (const k in this.lands) this.lands[k].visible = false; for (const k in this.decors) this.decors[k].visible = false; }
   showDecor() { for (const k in this.decors) this.decors[k].visible = k === this.stage; }
