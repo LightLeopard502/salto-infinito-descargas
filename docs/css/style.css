@@ -111,6 +111,13 @@ h2{font-size:clamp(20px,6vw,27px);line-height:1.05;color:#fff}
 #tiles svg.mk{width:44px;height:44px}#tiles.dyes{grid-template-columns:repeat(6,1fr);height:148px}#tiles.dyes button{background:var(--dye)}#tiles.dyes .own{background:repeating-linear-gradient(45deg,#46536b 0 8px,#2b3548 8px 16px);font-size:13px;line-height:1}
 #wear{width:calc(100% - 6px);margin:12px 0 10px}#wear.done{--f:#3f6b46;--s:#28462d;color:#fff}#wear:disabled:not(.done){--f:#3a465c;--s:#232c3c;color:#cfd6e3}
 
+.order{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}.order[hidden]{display:none}.order button{min-height:44px;padding:0 2px;font-size:16px;background:#232d40;color:#b9c2d3;border-bottom:4px solid transparent}.order [aria-pressed=true]{background:#46536b;color:#fff;border-color:var(--gold)}
+#album .order{width:100%;max-width:520px;align-self:center;padding:0 16px}
+#look{display:flex;align-items:center;justify-content:space-between;gap:10px}#look h2{min-width:0}.rar{flex:none;padding:5px 10px 4px;font:700 16px/1 Barlow;background:var(--rar);color:var(--ink)}.rar[hidden]{display:none}
+#tiles.who{height:176px}#tiles.who button{height:82px;border-bottom:5px solid var(--rar,transparent);align-content:start}#tiles.who .slot{height:82px;align-content:center}#tiles.who canvas{width:58px;height:58px}#tiles small{font:700 14px/1 Barlow;color:var(--rar);letter-spacing:-.2px}#tiles.who .price{bottom:18px}
+@media(max-height:700px){#tiles.who{height:122px}}/* en móviles bajos, que se vea el personaje */
+.set button{position:relative}.set small{font:700 15px/1 Barlow;color:var(--rar);align-self:end}.set button:disabled small{opacity:.75}.set i{position:absolute;left:6px;top:6px;font:700 15px/1 Barlow;color:#b9c2d3}
+
 /* Máquina de skins y colección */
 #home #homeMachine{position:absolute;left:14px;top:46%;flex:none;width:86px;min-height:78px;--f:var(--red);--s:var(--redD);color:#fff;font-size:18px}#homeMachine .px{width:32px;height:32px}#homeMachine.hot::after{content:"";position:absolute;right:-6px;top:-6px;width:18px;height:18px;background:var(--gold);border:3px solid var(--ink)}
 #skipPull{position:absolute;inset:0;width:100%}#left{margin:0 0 12px;font-size:19px;line-height:1.2;text-align:center;color:var(--bone)}#pull{font-size:clamp(17px,5.4vw,23px);min-height:64px;padding:0 8px}#pull:disabled{--f:#3a465c;--s:#232c3c;color:#cfd6e3}#machine .do .dark{--f:#2b3548;--s:#0c111b;font-size:clamp(15px,4.6vw,18px);--ic:var(--gold);padding:0 14px}

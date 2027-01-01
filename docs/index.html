@@ -88,8 +88,9 @@
   <div class="bench">
     <div id="racks" role="group" aria-label="Qué cambiar"><button data-rack="who">Personaje</button><button data-rack="dye">Colores</button><button data-rack="mark">Dibujo</button><button data-rack="hat">Adorno</button></div>
     <div id="parts" role="group" aria-label="Qué parte del traje"><button data-part="0">Principal</button><button data-part="1">Segundo</button><button data-part="2">Detalles</button></div>
+    <div id="dressOrder" class="order" role="group" aria-label="Ordenar las skins"><button data-order="place">Sitio</button><button data-order="rar">Rareza</button><button data-order="first">Primeras</button><button data-order="last">Últimas</button></div>
     <div id="tiles" role="group" aria-label="Opciones"></div>
-    <h2 id="lookName"></h2>
+    <div id="look"><h2 id="lookName"></h2><b id="lookRar" class="rar" hidden></b></div>
     <button id="wear" class="slab"></button>
   </div>
 </section>
@@ -111,6 +112,7 @@
 
 <section id="album" hidden>
   <div class="bar"><button id="albumBack" class="cube" data-i="back" aria-label="Volver"></button><h2>Colección <span id="albumN"></span></h2><span class="money" data-i="coin"><b id="albumCoins">0</b></span></div>
+  <div id="albumOrder" class="order" role="group" aria-label="Ordenar las skins"><button data-order="place">Sitio</button><button data-order="rar">Rareza</button><button data-order="first">Primeras</button><button data-order="last">Últimas</button></div>
   <div id="pages"></div>
 </section>
 

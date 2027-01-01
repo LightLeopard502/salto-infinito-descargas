@@ -228,6 +228,12 @@ $('buy').addEventListener('click', () => {
 const RACK = { who: WHO, mark: MARKS, hat: HATS };
 let rack = 'who', part = 0, trying = null; // `trying`: lo que se ve puesto, aunque no esté comprado
 const faces = {};
+// Orden de las skins, el mismo en Vestir y en la colección. `owned` se llena según van tocando: su orden es el de llegada.
+const got = (id) => data.owned.indexOf(`who:${id}`);
+const SORTS = { place: () => 0, rar: (a, b) => (WHO[b].rar ?? -1) - (WHO[a].rar ?? -1), first: (a, b) => got(a) - got(b), last: (a, b) => got(b) - got(a) };
+const rarOf = (id) => RARITY[WHO[id].rar] ?? { name: 'Básica', color: '#b9c2d3' };
+const markOrder = (el, k) => { for (const b of el.children) b.setAttribute('aria-pressed', b.dataset.order === k); };
+const onOrder = (el, go) => el.addEventListener('click', (e) => { const k = e.target.closest('[data-order]')?.dataset.order; if (!k) return; data.order = k; save(data); unlock(); go(k); });
 const owns = (k, id) => (!RACK[k][id].cost && !RACK[k][id].place) || data.owned.includes(`${k}:${id}`);
 const markArt = (id) => `<svg class="mk" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true">${MARKS[id].art.map((r, y) => [...r].map((c, x) => (c === '.' ? '' : `<path fill="${{ x: '#f6f2e6', o: '#f2b632', r: '#e0483a', k: '#1c1a20' }[c]}" d="M${x} ${y}h1v1h-1z"/>`)).join('')).join('')}</svg>`;
 function dress() {
@@ -237,26 +243,28 @@ function dress() {
 function drawDress() {
   const T = $('tiles'), S = data.style; $('dressCoins').textContent = fmtInt(data.coins);
   for (const b of $('racks').children) b.setAttribute('aria-pressed', b.dataset.rack === rack);
-  $('parts').hidden = rack !== 'dye'; for (const b of $('parts').children) { b.setAttribute('aria-pressed', +b.dataset.part === part); b.style.setProperty('--dye', trying.c[b.dataset.part] || '#56627a'); }
-  T.className = rack === 'dye' ? 'dyes' : ''; const y = T.scrollTop; T.replaceChildren(); const w = $('wear');
+  $('dressOrder').hidden = rack !== 'who'; markOrder($('dressOrder'), data.order); $('lookRar').hidden = rack !== 'who'; $('parts').hidden = rack !== 'dye'; for (const b of $('parts').children) { b.setAttribute('aria-pressed', +b.dataset.part === part); b.style.setProperty('--dye', trying.c[b.dataset.part] || '#56627a'); }
+  T.className = rack === 'dye' ? 'dyes' : rack === 'who' ? 'who' : ''; const y = T.scrollTop; T.replaceChildren(); const w = $('wear');
   if (rack === 'dye') {
     DYES.forEach((c, i) => { const b = document.createElement('button'); b.dataset.id = i; b.setAttribute('aria-pressed', trying.c[part] === c); b.setAttribute('aria-label', c ? `Color ${i}` : 'Color original'); if (c) b.style.setProperty('--dye', c); else { b.className = 'own'; b.textContent = 'Original'; } T.append(b); });
     $('lookName').textContent = WHO[S.who].fit ? `Colores de ${WHO[S.who].name}` : 'Colores del traje'; w.disabled = true; w.className = 'slab done'; w.textContent = 'Puesto';
   } else {
     if (rack === 'who') { const b = document.createElement('button'); b.dataset.id = 'machine'; b.className = 'slot'; b.innerHTML = `${icon('caps')}Máquina`; T.append(b); }
-    for (const [id, o] of Object.entries(RACK[rack]).sort((a, b) => !!b[1].place - !!a[1].place)) {
+    for (const [id, o] of Object.entries(RACK[rack]).sort((a, b) => !!b[1].place - !!a[1].place || (rack === 'who' && a[1].place ? SORTS[data.order](a[0], b[0]) : 0))) {
       if (o.place && !owns(rack, id)) continue; // las de la máquina aparecen aquí cuando ya son tuyas
       const b = document.createElement('button'), own = owns(rack, id); b.dataset.id = id; b.className = `${own ? '' : 'off'} ${S[rack] === id ? 'on' : ''}`; b.setAttribute('aria-pressed', trying[rack] === id); b.setAttribute('aria-label', o.name);
       if (rack === 'mark') b.innerHTML = markArt(id); else b.append(faces[`${rack}:${id}:${rack === 'hat' ? S.who : ''}`] ??= world.portrait({ who: rack === 'who' ? id : S.who, hat: rack === 'hat' ? id : 'no', mark: 'no', c: [null, null, null] }));
+      if (rack === 'who') { const q = rarOf(id); b.style.setProperty('--rar', q.color); b.setAttribute('aria-label', `${o.name}, ${q.name.toLowerCase()}`); b.insertAdjacentHTML('beforeend', `<small>${q.name}</small>`); }
       if (!own) b.insertAdjacentHTML('beforeend', `<span class="price">${icon('coin')}${o.cost}</span>`); T.append(b);
     }
-    const id = trying[rack], o = RACK[rack][id], own = owns(rack, id), on = S[rack] === id; $('lookName').textContent = o.name;
+    const id = trying[rack], o = RACK[rack][id], own = owns(rack, id), on = S[rack] === id; $('lookName').textContent = o.name; if (rack === 'who') { $('lookRar').textContent = rarOf(id).name; $('lookRar').style.setProperty('--rar', rarOf(id).color); }
     w.disabled = on || (!own && data.coins < o.cost); w.className = `slab ${on ? 'done' : ''}`;
     w.innerHTML = on ? 'Puesto' : own ? 'Ponérselo' : data.coins >= o.cost ? `Comprar ${icon('coin')}${fmtInt(o.cost)}` : `Faltan ${icon('coin')}${fmtInt(o.cost - data.coins)}`;
   }
   T.scrollTop = y; world.dress(trying, lv(), rack === 'who' || rack === 'hat');
 }
 $('racks').addEventListener('click', (e) => { const k = e.target.closest('[data-rack]')?.dataset.rack; if (k) { rack = k; trying = { ...data.style, c: [...data.style.c] }; $('tiles').scrollTop = 0; drawDress(); } });
+onOrder($('dressOrder'), () => { drawDress(); $('tiles').scrollTop = 0; });
 $('parts').addEventListener('click', (e) => { const k = e.target.closest('[data-part]')?.dataset.part; if (k) { part = +k; drawDress(); } });
 $('tiles').addEventListener('click', (e) => {
   const id = e.target.closest('[data-id]')?.dataset.id; if (id === undefined) return; unlock(); if (id === 'machine') return machine(() => { mode = 'machine'; dress(); });
@@ -310,28 +318,35 @@ function pull() {
 const wearSkin = wearWho;
 click('homeMachine', () => machine(home)); click('arrFree', () => machine(home)); click('machineBack', () => machineBack()); click('pull', pull); click('skipPull', () => world.machine.skip());
 click('prizeWear', () => { wearSkin(won); sfx.pack(); drawMachine(); }); click('prizeMore', () => { if (canPull()) { world.machine.clear(); won = null; pull(); } else machine(); });
-click('toAlbum', album); click('prizeDone', album); click('albumBack', () => machine());
+click('toAlbum', () => album()); click('prizeDone', () => album()); click('albumBack', () => machine());
 
 let pageT = 0;
-function album() { // todas las skins por sitios; las que faltan, en silueta
-  mode = 'album'; paused = false; show('album'); $('albumN').textContent = `${mine()}/${SKINS.length}`; const P = $('pages'), jobs = []; P.replaceChildren(); clearTimeout(pageT);
+function album(by = feats(data).some((f) => f.ready) ? 'place' : data.order) { // las que faltan, en silueta. Con un logro por recoger se abre por sitios, que es donde se cobra
+  mode = 'album'; paused = false; show('album'); $('albumN').textContent = `${mine()}/${SKINS.length}`; const P = $('pages'), jobs = []; P.replaceChildren(); clearTimeout(pageT); markOrder($('albumOrder'), by);
   P.insertAdjacentHTML('beforeend', `<p id="odds">${RARITY.map((r) => `<b style="color:${r.color}">${r.name}</b> ${r.w} %`).join(' · ')}. Nunca te toca una repetida. El ${COIN_ODDS} % de las veces salen monedas, de 60 a 1.500.</p>`);
   const F = feats(data); $('albumCoins').textContent = fmtInt(data.coins);
+  const put = (id, box, n) => {
+    const has = got(id) >= 0, q = rarOf(id), b = document.createElement('button'); b.dataset.skin = id; b.disabled = !has; b.style.setProperty('--rar', q.color); b.setAttribute('aria-pressed', data.style.who === id);
+    b.innerHTML = `${n ? `<i>${n}</i>` : ''}<canvas width="60" height="60"></canvas><span>${has ? WHO[id].name : '???'}</span><small>${q.name}</small>`; jobs.push([b, id]); box.append(b);
+  };
+  const group = (title, count) => { const d = document.createElement('div'); d.innerHTML = `<h3><span>${title}</span>${count}</h3><div class="set"></div>`; P.append(d); return d.lastChild; };
+  if (by === 'rar') for (const q of [...RARITY].reverse()) { const all = SKINS.filter((id) => rarOf(id) === q), have = all.filter((id) => got(id) >= 0), box = group(`<b style="color:${q.color}">${q.name}</b>`, `<em>${have.length}/${all.length}</em>`); for (const id of [...have, ...all.filter((id) => got(id) < 0)]) put(id, box); } // dentro de cada rareza, primero las tuyas
+  else if (by !== 'place') { const have = SKINS.filter((id) => got(id) >= 0).sort(SORTS[by]); if (have.length) { const box = group(by === 'first' ? 'De la primera a la última' : 'De la última a la primera', ''); have.forEach((id, i) => put(id, box, by === 'first' ? i + 1 : have.length - i)); } else P.insertAdjacentHTML('beforeend', '<h3>Aún no te ha tocado ninguna</h3>'); }
+  else {
   P.insertAdjacentHTML('beforeend', `<h3>Logros</h3><ul id="feats">${F.filter((f) => !f.place).sort((a, b) => b.ready - a.ready || a.paid - b.paid).map((f) => `<li class="${f.paid ? 'paid' : ''}"><span>${f.name}<i><u style="width:${f.have / f.need * 100}%"></u></i></span>${payOf(f)}</li>`).join('')}</ul>`);
   for (const k of [...ORDER].sort((a, b) => F.find((f) => f.place === b)?.ready - F.find((f) => f.place === a)?.ready)) { // lo que se puede recoger, primero
     const open = data.open.includes(k), d = document.createElement('div'), f = F.find((x) => x.place === k); if (!f) continue; d.className = open ? '' : 'no'; d.innerHTML = `<h3><span>${STAGES[k].name}</span>${open ? payOf(f) : icon('lock')}</h3><div class="set"></div>`;
-    for (const id of SKINS.filter((s) => WHO[s].place === k)) {
-      const has = data.owned.includes(`who:${id}`), b = document.createElement('button'); b.dataset.skin = id; b.disabled = !has; b.style.setProperty('--rar', RARITY[WHO[id].rar].color); b.setAttribute('aria-pressed', data.style.who === id);
-      b.innerHTML = `<canvas width="60" height="60"></canvas><span>${has ? WHO[id].name : '???'}</span>`; jobs.push([b, id]); d.lastChild.append(b);
-    }
+    for (const id of SKINS.filter((s) => WHO[s].place === k)) put(id, d.lastChild);
     P.append(d);
+  }
   }
   const some = () => { for (const [b, id] of jobs.splice(0, 4)) b.querySelector('canvas').replaceWith(faceOf(id)); if (jobs.length && mode === 'album') pageT = setTimeout(some, 16); }; some(); // poco a poco, para no parar el móvil
 }
 const payOf = (f) => (f.paid ? icon('ok') : f.ready ? `<button class="slab" data-feat="${f.id}">${icon('coin')}${fmtInt(f.pay)}</button>` : `<em>${f.have}/${f.need} ${icon('coin')}${fmtInt(f.pay)}</em>`);
 const faceOf = (id) => faces[`who:${id}:`] ??= world.portrait({ who: id, hat: 'no', mark: 'no', c: [null, null, null] });
-$('pages').addEventListener('click', (e) => { const f = e.target.closest('[data-feat]')?.dataset.feat; if (f) { if (!cash(data, f)) return; save(data); unlock(); sfx.win(); buzz([20, 40, 60]); const y = $('pages').scrollTop; album(); $('pages').scrollTop = y; return; } const id = e.target.closest('[data-skin]')?.dataset.skin; if (!id) return; wearSkin(id); unlock(); sfx.pack(); for (const b of $('pages').querySelectorAll('[data-skin]')) b.setAttribute('aria-pressed', b.dataset.skin === id); });
+$('pages').addEventListener('click', (e) => { const f = e.target.closest('[data-feat]')?.dataset.feat; if (f) { if (!cash(data, f)) return; save(data); unlock(); sfx.win(); buzz([20, 40, 60]); const y = $('pages').scrollTop; album('place'); $('pages').scrollTop = y; return; } const id = e.target.closest('[data-skin]')?.dataset.skin; if (!id) return; wearSkin(id); unlock(); sfx.pack(); for (const b of $('pages').querySelectorAll('[data-skin]')) b.setAttribute('aria-pressed', b.dataset.skin === id); });
 
+onOrder($('albumOrder'), (k) => { album(k); $('pages').scrollTop = 0; });
 const undress = () => { world.kid.style = data.style; home(); };
 
 // Piezas de cada sitio: se guardan al cogerlas. Al llegar al 100 % se paga una vez.
