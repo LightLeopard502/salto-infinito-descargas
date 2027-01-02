@@ -1,6 +1,6 @@
 // Retos entre amigos sin servidor: el récord viaja dentro de un código corto, por ejemplo JOSE-7K3QX2.
 // El orden de PLACES va dentro de los códigos: los sitios nuevos se añaden siempre al final, nunca en medio.
-const PLACES = ['earth', 'station', 'moon', 'mars', 'jupiter', 'europa', 'saturn', 'titan', 'uranus', 'titania', 'neptune', 'triton', 'proxima', 'b345', 'k72', 't908', 'z1010', 'v1', 'g212', 'n640', 'romano', 'r1500', 'q88', 'agujero'];
+const PLACES = ['earth', 'station', 'moon', 'mars', 'jupiter', 'europa', 'saturn', 'titan', 'uranus', 'titania', 'neptune', 'triton', 'proxima', 'b345', 'k72', 't908', 'z1010', 'v1', 'g212', 'n640', 'romano', 'r1500', 'q88', 'agujero', 'c310', 'd77', 'pulsar', 'f404', 'p8', 'm87'];
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FINE = 8000, TOP = 2 ** 19; // sin 0, 1, I ni O, que se confunden
 export const cleanName = (s) => String(s ?? '').toUpperCase().replace(/Ñ/g, '\u0001').normalize('NFD').replace(/[^A-Z0-9\u0001]/g, '').replace(/\u0001/g, 'Ñ').slice(0, 10);
 const check = (name, n) => { let h = 7; for (const c of name + n) h = (h * 31 + c.charCodeAt(0)) % 9973; return h % 32; };

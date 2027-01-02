@@ -79,9 +79,9 @@ function goTo(id) { data.stage = id; save(data); if (mode === 'shop') shop(); el
 function globe(id) { // planeta en miniatura, pixelado
   const c = document.createElement('canvas'), n = 30; c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), put = (i, j, r, g, b) => { im.data.set([r, g, b, 255], (j * n + i) * 4); };
   if (id === 'station') { x.fillStyle = '#d8dbe2'; x.fillRect(12, 6, 6, 18); x.fillRect(4, 14, 22, 2); x.fillStyle = '#3b66ad'; for (const [a, b] of [[1, 5], [1, 17], [22, 5], [22, 17]]) x.fillRect(a, b, 7, 8); x.fillStyle = '#e08a24'; x.fillRect(12, 10, 6, 2); x.fillStyle = '#24303f'; x.fillRect(14, 17, 2, 3); return c; }
-  const t = world.tex[id].image, d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data, ringed = id === 'saturn' || id === 'agujero', R = ringed ? 9.5 : ['moon', 'europa', 'titan', 'titania', 'triton'].includes(id) ? 9 : 13; // las lunas, más pequeñas
+  const t = world.tex[id].image, d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data, ringed = id === 'saturn' || id === 'agujero' || id === 'm87', R = ringed ? 9.5 : ['moon', 'europa', 'titan', 'titania', 'triton'].includes(id) ? 9 : 13; // las lunas, más pequeñas
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const a = (i + 0.5 - n / 2) / R, b = (j + 0.5 - n / 2) / R, r2 = a * a + b * b, u = a * 0.92 - b * 0.39, v = (a * 0.39 + b * 0.92) / 0.3, rr = Math.hypot(u, v), hole = id === 'agujero';
+    const a = (i + 0.5 - n / 2) / R, b = (j + 0.5 - n / 2) / R, r2 = a * a + b * b, u = a * 0.92 - b * 0.39, v = (a * 0.39 + b * 0.92) / 0.3, rr = Math.hypot(u, v), hole = id !== 'saturn';
     if (ringed && rr > 1.25 && rr < 1.7 && !(v < 0 && r2 < 1)) { hole ? put(i, j, 255, rr > 1.45 ? 120 : 210, rr > 1.45 ? 40 : 130) : put(i, j, 232, 208, 150); continue; }
     if (r2 > 1) continue; const z = Math.sqrt(1 - r2), k = ((Math.floor((0.5 + Math.asin(b) / Math.PI) * t.height) % t.height) * t.width + (Math.floor((0.3 + Math.atan2(a, z) / 6.283) * t.width) % t.width)) * 4, l = 0.45 + 0.65 * Math.max(0, Math.round((-a * 0.45 - b * 0.55 + z * 0.7) * 4) / 4);
     put(i, j, Math.min(255, d[k] * l), Math.min(255, d[k + 1] * l), Math.min(255, d[k + 2] * l));
@@ -455,7 +455,7 @@ click('claim', () => { if (!claim(data)) return; save(data); unlock(); sfx.win()
 let refused = false;
 function drawBell() {
   $('bell').hidden = !canNotify(); if (!canNotify()) return; const on = data.notify && allowed();
-  $('bellSay').textContent = on ? 'Como mucho uno al día, a las siete de la tarde' : refused ? 'Tu móvil los tiene apagados para este juego' : 'Te recuerdan el premio y tus retos'; $('bellGo').setAttribute('aria-checked', !!on); $('bellFix').hidden = on || !refused;
+  $('bellSay').textContent = on ? 'Uno cada tarde, y alguno más si te quedan misiones o es fin de semana' : refused ? 'Tu móvil los tiene apagados para este juego' : 'Te recuerdan el premio y tus retos'; $('bellGo').setAttribute('aria-checked', !!on); $('bellFix').hidden = on || !refused;
 }
 click('bellGo', () => { if (data.notify && allowed()) { data.notify = false; save(data); schedule(data); drawBell(); } else { data.notify = true; save(data); ask(); } });
 click('bellFix', settings);

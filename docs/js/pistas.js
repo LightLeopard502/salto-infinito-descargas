@@ -8,7 +8,7 @@ const TRACKS = {
   galaxias: { file: 'galaxias.mp3', bar: 1.60000, loops: [[0.2, 13.0], [13.4, 26.2], [26.6, 52.2]] }, // 717 KB
 };
 const STEPS = { 3: [0.22, 0.58], 4: [0.12, 0.35, 0.65] }; // parte del camino en la que entra cada trozo, según cuántos haya; abajo nunca suenan los de arriba
-const AWAY = ['t908', 'z1010', 'v1', 'g212', 'n640', 'romano', 'r1500', 'q88', 'agujero']; // fuera de la Vía Láctea
+const AWAY = ['t908', 'z1010', 'v1', 'g212', 'n640', 'romano', 'r1500', 'q88', 'agujero', 'c310', 'd77', 'pulsar', 'f404', 'p8', 'm87']; // fuera de la Vía Láctea
 // `scene`: 'menu', 'tienda' o nada si se está jugando. Si no hay canción propia, vale la más parecida.
 export const track = (place, scene) => (scene ? [scene, 'menu'] : AWAY.includes(place) ? ['galaxias', 'espacio', 'patio'] : place !== 'earth' ? ['espacio', 'patio'] : ['patio']).find((k) => TRACKS[k]) ?? null;
 // Cada sitio la lleva un poco más grave o más aguda, siempre la misma

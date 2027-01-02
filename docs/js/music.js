@@ -2,7 +2,7 @@
 // Al subir se van quedando atrás la batería y el bajo, y en el espacio solo suenan acordes largos y notas sueltas.
 const MODES = { mayor: [0, 2, 4, 5, 7, 9, 11], lidio: [0, 2, 4, 6, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10], dorico: [0, 2, 3, 5, 7, 9, 10] };
 const TURNS = { mayor: [[0, 4, 5, 3], [0, 5, 3, 4], [3, 4, 0, 5]], lidio: [[0, 1, 5, 4], [0, 1, 0, 4]], menor: [[0, 5, 2, 6], [0, 3, 5, 6], [5, 6, 0, 0]], dorico: [[0, 3, 0, 6], [0, 2, 3, 6]] };
-const HOT = ['proxima', 'v1', 'romano'], FAR = ['b345', 'k72', 't908', 'z1010', 'g212', 'n640', 'r1500', 'q88', 'agujero'];
+const HOT = ['proxima', 'v1', 'romano', 'pulsar'], FAR = ['b345', 'k72', 't908', 'z1010', 'g212', 'n640', 'r1500', 'q88', 'agujero', 'c310', 'd77', 'f404', 'p8', 'm87'];
 const freq = (n) => 440 * 2 ** ((n - 69) / 12);
 
 // La canción de un sitio sale siempre igual, porque los dados llevan su nombre.

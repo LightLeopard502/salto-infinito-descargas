@@ -30,6 +30,8 @@ export function load() {
       s.v = 5; for (const k of ['k72', 't908', 'z1010']) { const nx = STAGES[k].next, done = k === 'z1010' ? (s.best[k] || 0) >= 400 * 9.461e15 : s.open.includes(nx); if (done) { s.best[k] = STAGES[k].metres; s.open.push(nx); } }
       s.open = ORDER.filter((k) => s.open.includes(k));
     }
+    // Antes el agujero negro del Sombrero era el último: quien ya lo había pasado tiene abierto el sitio que hay ahora detrás
+    if (s.open?.includes('agujero') && !s.open.includes('c310') && s.best?.agujero >= STAGES.agujero.metres) s.open.push('c310');
     if (s.mute) Object.assign(s, { fx: false, music: false }); delete s.mute; // antes un solo botón lo callaba todo
     const levels = {}; for (const k in base.levels) levels[k] = { ...base.levels[k], ...s.levels?.[k] };
     return { ...base, ...s, levels, best: { ...base.best, ...s.best } };

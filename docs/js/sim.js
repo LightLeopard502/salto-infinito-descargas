@@ -39,6 +39,12 @@ export const HAZARDS = {
   r1500: [{ from: 0, gap: 36, kinds: ['gear', 'drone', 'gear'] }, { from: 5e6, gap: 31, kinds: ['gear', 'satellite'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
   q88: [{ from: 0, gap: 36, kinds: ['jelly', 'ray', 'fly'] }, { from: 5e6, gap: 31, kinds: ['jelly', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
   agujero: [{ from: 0, gap: 35, kinds: ['rock', 'meteor', 'junk'] }, { from: 1e13, gap: 31, kinds: ['rock', 'meteor'] }, { from: 1e17, gap: 30, kinds: ['ufo', 'meteor'] }],
+  c310: [{ from: 0, gap: 36, kinds: ['jelly', 'gear', 'fly'] }, { from: 5e6, gap: 31, kinds: ['meteor', 'jelly'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  d77: [{ from: 0, gap: 36, kinds: ['ray', 'ray', 'rock'] }, { from: 5e6, gap: 31, kinds: ['meteor', 'ray'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  pulsar: [{ from: 0, gap: 37, kinds: ['bolt', 'flare', 'probe'] }, { from: 30e9, gap: 33, kinds: ['bolt', 'meteor'] }, { from: 1e13, gap: 30, kinds: ['meteor', 'ufo'] }],
+  f404: [{ from: 0, gap: 36, kinds: ['jelly', 'fly', 'rock'] }, { from: 5e6, gap: 31, kinds: ['jelly', 'meteor'] }, { from: 1e12, gap: 30, kinds: ['ufo', 'meteor'] }],
+  p8: [{ from: 0, gap: 36, kinds: ['gear', 'fly', 'drone'] }, { from: 5e6, gap: 31, kinds: ['junk', 'fly'] }, { from: 1e12, gap: 30, kinds: ['meteor', 'ufo'] }],
+  m87: [{ from: 0, gap: 35, kinds: ['rock', 'shard', 'junk'] }, { from: 1e14, gap: 31, kinds: ['storm', 'meteor'] }, { from: 1e17, gap: 30, kinds: ['ufo', 'meteor'] }],
 };
 export const KIND = {
   bird: { r: 0.55, v: 2.4 }, drone: { r: 0.7, v: 3.4 }, balloon: { r: 1.25, v: 0.7 },
@@ -194,7 +200,7 @@ export class Sim {
     const torn = this.u > this.hold && this.phase === 'up' && !this.lesson; if (torn) this.heat -= dt * (s.cruise ?? CRUISE) / (RIP * s.goalU);
     if (torn && !this.torn) this.emit('torn'); this.torn = torn;
     // Cuanto más vacío, más deprisa crece: del 25 % al 5 % suma más de un 60 %
-    const now = Math.min(this.air, this.heat); if (now < LOW && now < was && !this.lesson && this.bounces) { const r = this.risk; this.risk = Math.min(100, r + (was - now) * (now < LOW / 2 ? 500 : 200)); if (Math.floor(this.risk / 10) > Math.floor(r / 10)) this.emit('risk', { n: Math.floor(this.risk / 10) * 10 }); }
+    const now = Math.min(this.air, this.heat); if (now < LOW && now < was && !this.lesson && this.bounces) { const r = this.risk; this.risk = Math.min(100, r + (was - now) * (this.has('honda') ? 1.5 : 1) * (now < LOW / 2 ? 500 : 200)); if (Math.floor(this.risk / 10) > Math.floor(r / 10)) this.emit('risk', { n: Math.floor(this.risk / 10) * 10 }); }
     if ((this.air <= 0 || this.heat <= 0) && this.use('reserva')) { this.air = Math.max(0.25, this.air); this.heat = Math.max(0.25, this.heat); }
     if (this.air <= 0) return this.die('air');
     if (this.heat <= 0) return this.die(this.torn ? 'torn' : 'cold');
@@ -239,7 +245,7 @@ export class Sim {
     this.combo = q === 'perfect' ? this.combo + 1 : 0; if (q === 'perfect') this.nailed++;
     if (!this.bounces && this.has('arranque')) next += this.gain * 1.2;
     // Racha: cada tres clavados seguidos, monedas y un bote más fuerte que sale con turbo
-    const every = this.has('racha') ? 2 : 3, streak = !this.lesson && this.combo > 0 && this.combo % every === 0; if (streak) { this.coins += 5; next += this.gain * 0.4; }
+    const every = this.has('racha') ? 2 : 3, streak = !this.lesson && this.combo > 0 && this.combo % every === 0; if (streak) { this.coins += this.has('marcador') ? 10 : 5; next += this.gain * 0.4; }
     this.power = this.apex = Math.min(this.cap, next);
     this.vy = Math.min(this.top, Math.sqrt(2 * pull(this.stage, this.apex)));
     this.phase = 'up'; this.tapErr = null; this.brake = false;
@@ -287,8 +293,8 @@ export class Sim {
       const z = HAZARDS[s.id].findLast((h) => m >= h.from);
       const t = z.kinds[Math.floor(R() * z.kinds.length)], k = KIND[t];
       const dir = R() < 0.5 ? -1 : 1, calm = this.has('tregua') ? 0.55 : 1, wall = Math.abs(this.x) > 3.7 && R() < 0.5; // quien sube pegado al borde también tiene que esquivar
-      this.objs.push({ t, x: wall ? Math.sign(this.x) * (FIELD - R() * 0.7) : (R() * 2 - 1) * 3.8, y: y + (k.vy ? 6 : 0), r: k.r, vx: dir * k.v * (0.8 + R() * 0.4) * (wall ? 0.12 : 1) * calm, vy: (k.vy || 0) * calm, wrap: k.wrap, bad: true, seed: R(), burn: s.hasAir && m < 130e3 });
-      this.hazY += z.gap * (s.cruise ? s.goalU / 500 : 1) * (0.75 + R() * 0.5) * (1.15 + 0.28 * this.help) * Math.max(0.45, 0.93 ** this.zone); // viaje más largo y rápido: obstáculos más separados
+      this.objs.push({ t, x: wall ? Math.sign(this.x) * (FIELD - R() * 0.7) : (R() * 2 - 1) * 3.8, y: y + (k.vy ? 6 : 0), r: k.r, vx: dir * k.v * (1 + 0.2 * s.hard) * (0.8 + R() * 0.4) * (wall ? 0.12 : 1) * calm, vy: (k.vy || 0) * calm, wrap: k.wrap, bad: true, seed: R(), burn: s.hasAir && m < 130e3 });
+      this.hazY += z.gap * (s.cruise ? s.goalU / 500 : 1) * (0.75 + R() * 0.5) * (1.15 + 0.28 * this.help) * Math.max(0.45, 0.93 ** this.zone) / (1 + 0.16 * s.hard); // viaje más largo y rápido: obstáculos más separados
     }
     while (this.turboY < top) {
       if (this.turboY < this.apex - 40) this.objs.push({ t: 'turbo', x: (R() * 2 - 1) * 3.3, y: this.turboY, r: 0.8 }); // cerca del final del salto no serviría
@@ -296,7 +302,7 @@ export class Sim {
     }
     while (this.packY < top) {
       this.objs.push({ t: R() < 0.55 ? 'air' : 'heat', x: (R() * 2 - 1) * 3.5, y: this.packY, r: 0.85 });
-      this.packY += (95 + R() * 30) / (1 + 0.15 * this.help) * (1 + 0.09 * this.zone);
+      this.packY += (95 + R() * 30) / (1 + 0.15 * this.help) * (1 + 0.09 * this.zone) * (1 + 0.1 * s.hard);
     }
   }
 
@@ -317,20 +323,20 @@ export class Sim {
       const dx = o.x - this.x, reach = o.bad ? o.r + (this.has('agil') ? 0.26 : 0.42) : o.r + 0.75;
       if (dx * dx + dy * dy > reach * reach) continue;
       if (o.bad) {
-        if (this.phase !== 'up' || this.safe > 0 || this.lesson) continue;
+        if (this.phase !== 'up' || this.safe > 0 || this.lesson || (this.turbo > 0 && this.has('capa'))) continue;
         o.gone = true; this.safe = 1; if (this.use('escudo')) continue;
-        const f = familyOf(o.t), away = -Math.sign(dx || 1), far = f === 'push' ? 4 : 1.6; this.hits++; this.combo = 0;
+        const f = familyOf(o.t), away = -Math.sign(dx || 1), far = f === 'push' ? 4 : 1.6, wear = WEAR * (this.has('coraza') ? 0.5 : 1) * this.stage.goalU; this.hits++; if (!this.has('chicle')) this.combo = 0;
         this.vx = away * (f === 'push' ? 16 : 9); this.tx = Math.max(-FIELD, Math.min(FIELD, this.x + away * far)); this.turbo = 0;
         // Empujar te saca del carril y corta algo el salto; frenar acaba la subida y gasta aire; rasgar desgasta el traje hasta la siguiente partida
-        if (f === 'push') { this.power *= 0.95; this.apex = Math.max(this.u + 6, this.apex * 0.93); this.vy = Math.min(this.vy, this.top * 0.6); this.hold -= WEAR * 0.5 * this.stage.goalU; }
-        else if (f === 'brake') { this.brake = true; this.vy = Math.min(this.vy, 8); this.power *= 0.9; this.hold -= WEAR * 0.5 * this.stage.goalU; if (airUse(this.stage, this.metres) > 0) { this.air = Math.max(0.05, this.air - 0.12); this.heat = Math.max(0.05, this.heat - 0.12); } }
-        else { this.power *= 0.95; this.apex = Math.max(this.u + 6, this.apex * 0.93); this.hold -= WEAR * 2 * this.stage.goalU; this.heat = Math.max(0.05, this.heat - 0.12); }
+        if (f === 'push') { this.power *= 0.95; this.apex = Math.max(this.u + 6, this.apex * 0.93); this.vy = Math.min(this.vy, this.top * 0.6); this.hold -= wear * 0.5; }
+        else if (f === 'brake') { this.brake = true; this.vy = Math.min(this.vy, 8); this.power *= 0.9; this.hold -= wear * 0.5; if (airUse(this.stage, this.metres) > 0) { this.air = Math.max(0.05, this.air - 0.12); this.heat = Math.max(0.05, this.heat - 0.12); } }
+        else { this.power *= 0.95; this.apex = Math.max(this.u + 6, this.apex * 0.93); this.hold -= wear * 2; this.heat = Math.max(0.05, this.heat - 0.12); }
         this.emit('hit', { kind: o.t, family: f, x: o.x, y: o.y });
       } else {
         o.gone = true;
         if (o.t === 'thing') { this.things = this.things.filter((p) => p.n !== o.n); this.emit('thing', { n: o.n, x: o.x, y: o.y }); }
         else if (o.t === 'ring') { this.rings += this.rule.ring ?? 1; this.coins += this.has('monedero') ? 2 : 1; this.emit('ring', { n: this.rings, i: o.i, x: o.x, y: o.y }); }
-        else if (o.t === 'turbo') { if (this.phase === 'up') { this.turbo = 1.5; this.emit('turbo', { x: o.x, y: o.y }); } }
+        else if (o.t === 'turbo') { if (this.phase === 'up') { this.turbo = 1.5; if (this.has('dinamo')) { this.air = Math.min(1, this.air + this.boost(this.airTime) * 0.4); this.heat = Math.min(1, this.heat + this.boost(this.coldTime) * 0.4); } this.emit('turbo', { x: o.x, y: o.y }); } }
         else if (o.t === 'coin') { this.coins++; this.emit('coin', { x: o.x, y: o.y }); }
         else {
           if (o.t === 'air') this.air = Math.min(1, this.air + this.boost(this.airTime));

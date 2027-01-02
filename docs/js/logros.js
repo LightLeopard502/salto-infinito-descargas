@@ -4,7 +4,7 @@ import { STAGES, ORDER } from './config.js';
 import { WHO } from './looks.js';
 import { SKINS } from './skins.js';
 const OF = Object.fromEntries(ORDER.map((k) => [k, SKINS.filter((id) => WHO[id].place === k)])), GOLD = SKINS.filter((id) => WHO[id].rar === 3);
-const HERE = { earth: 'del patio', station: 'de la estación', moon: 'de la Luna', agujero: 'del agujero negro' };
+const HERE = { earth: 'del patio', station: 'de la estación', moon: 'de la Luna', agujero: 'del agujero negro', pulsar: 'del púlsar', m87: 'del Coloso' };
 export const ofPlace = (k) => HERE[k] ?? `de ${STAGES[k].name}`;
 export const setPay = (k) => OF[k].length * 65 + ORDER.indexOf(k) * 10; // más lejos, más monedas
 const MILES = [

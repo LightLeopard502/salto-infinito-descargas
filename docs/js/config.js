@@ -91,6 +91,11 @@ const EXO = [
   { id: 'romano', name: 'Romano', place: 'la estrella de Romano', arrive: '¡Estrella de Romano!', g: 9.5, GM: 8e21, R: 2.9e10, tempC: 640, hot: true, goalU: 800, ly: 29e6 },
   { id: 'r1500', name: 'R-1500', g: 11.2, tempC: -100, ly: 14e3 }, { id: 'q88', name: 'Q-88', g: 2.6, tempC: -160, ly: 25e3 },
   { id: 'agujero', name: 'Agujero negro', place: 'el agujero negro', arrive: '¡Agujero negro!', g: 15, GM: 1.33e29, R: 9.4e13, tempC: -210, ly: 8e6 },
+  // Remolino (M51), con su púlsar ULX-7, y Virgo A (M87), con el primer agujero negro del que se hizo una foto: también de verdad
+  { id: 'c310', name: 'C-310', g: 4.8, tempC: -55, ly: 12e3 }, { id: 'd77', name: 'D-77', g: 10.6, tempC: -65, ly: 20e3 },
+  { id: 'pulsar', name: 'Púlsar', place: 'el púlsar ULX-7', arrive: '¡Púlsar ULX-7!', g: 12, GM: 2.6e20, R: 4.65e9, tempC: 720, hot: true, goalU: 820, ly: 26e6 },
+  { id: 'f404', name: 'F-404', g: 3.6, tempC: -130, ly: 18e3 }, { id: 'p8', name: 'P-8', g: 8, tempC: -100, ly: 30e3 },
+  { id: 'm87', name: 'Coloso M87', place: 'el Coloso M87', arrive: '¡Coloso M87!', g: 14, GM: 8.63e29, R: 2.48e14, tempC: -230, ly: 12e6 },
 ];
 const LAST = 'X-2200'; // adonde apunta el último; aún no se puede llegar
 let far = 11 * LY;
@@ -105,9 +110,11 @@ export const GALAXIES = [
   { id: 'andromeda', name: 'Andrómeda', ly: 2.5e6, groups: [['', ['t908', 'z1010', 'v1']]] },
   { id: 'triangulo', name: 'Triángulo', ly: 2.7e6, groups: [['', ['g212', 'n640', 'romano']]] },
   { id: 'sombrero', name: 'Sombrero', ly: 31e6, groups: [['', ['r1500', 'q88', 'agujero']]] },
+  { id: 'remolino', name: 'Remolino', ly: 28e6, groups: [['', ['c310', 'd77', 'pulsar']]] },
+  { id: 'virgo', name: 'Virgo A', ly: 53e6, groups: [['', ['f404', 'p8', 'm87']]] },
 ];
 for (const G of GALAXIES) { G.stops = G.groups.flatMap((g) => g[1]); for (const id of G.stops) STAGES[id].gal = G.id; }
-const TYPE = { earth: 'Tu casa', station: 'Estación espacial', moon: 'Luna', europa: 'Luna', titan: 'Luna', titania: 'Luna', triton: 'Luna', agujero: 'Agujero negro' };
+const TYPE = { earth: 'Tu casa', station: 'Estación espacial', moon: 'Luna', europa: 'Luna', titan: 'Luna', titania: 'Luna', triton: 'Luna', agujero: 'Agujero negro', pulsar: 'Estrella de neutrones', m87: 'Agujero negro gigante' };
 export const typeOf = (s) => TYPE[s.id] ?? (s.hot ? 'Estrella' : 'Planeta');
 export const galaxyDist = (G) => (G.ly ? `A ${fmt(G.ly * LY)}` : 'Nuestra galaxia');
 for (const s of Object.values(STAGES)) s.k = solveK(s.goalU - REAL, s.metres - REAL);
@@ -261,9 +268,39 @@ export const UPGRADES = {
     o2: { names: ['Aire de relojero', 'Farolillo de aire', 'Alga luminosa', 'Burbuja de neón', 'Respiro nocturno', 'Aire sin fondo'] },
   },
   agujero: {
-    tramp: { names: ['Trampolín anclado', 'Cadenas dobles', 'Lona de neutrones', 'Freno del tiempo', 'Honda orbital', 'Horizonte de sucesos'], values: [202, 350, 520, 700, 870, 1000] },
+    tramp: { names: ['Trampolín anclado', 'Cadenas dobles', 'Lona de neutrones', 'Freno del tiempo', 'Honda orbital', 'Horizonte de sucesos'], values: [202, 350, 520, 700, 870, 1080] },
     cold: { names: ['Traje sin fondo', 'Botas de ancla', 'Traje de gravitones', 'Coraza de neutrones', 'Escudo del disco', 'Traje imposible'] },
     o2: { names: ['Aire sin fondo', 'Aire comprimido x9', 'Tanque de plomo', 'Bucle de aire', 'Reloj de aire', 'Aire imposible'] },
+  },
+  c310: {
+    tramp: { names: ['Trampolín de galleta', 'Muelles de regaliz', 'Lona de chicle', 'Gominola elástica', 'Batido a presión', 'Cañón de caramelo'], values: [204, 360, 544, 734, 930, 1155] },
+    cold: { names: ['Traje imposible', 'Abrigo de algodón', 'Forro de merengue', 'Bizcocho doble', 'Coraza de turrón', 'Traje de caramelo'] },
+    o2: { names: ['Aire imposible', 'Burbuja de chicle', 'Sifón', 'Tarro de menta', 'Nube dulce', 'Aire de caramelo'] },
+  },
+  d77: {
+    tramp: { names: ['Trampolín de huesos', 'Lianas', 'Lona de piel gruesa', 'Costillas dobles', 'Cola de látigo', 'Erupción'], values: [206, 363, 548, 739, 936, 1160] },
+    cold: { names: ['Traje de caramelo', 'Piel de mamut', 'Escamas', 'Placas de dino', 'Coraza de tricornio', 'Traje jurásico'] },
+    o2: { names: ['Aire de caramelo', 'Caña hueca', 'Helecho fresco', 'Huevo de aire', 'Pulmón de gigante', 'Aire jurásico'] },
+  },
+  pulsar: {
+    tramp: { names: ['Trampolín magnético', 'Muelles de neutronio', 'Lona de faro', 'Bobinas gemelas', 'Giro de púlsar', 'Destello'], values: [156, 256, 382, 524, 708, 935] },
+    cold: { names: ['Traje jurásico', 'Traje de espejo', 'Doble espejo', 'Jaula magnética', 'Manto de plomo', 'Traje de púlsar'] },
+    o2: { names: ['Aire jurásico', 'Botella blindada', 'Filtro violeta', 'Tanque magnético', 'Aire pulsado', 'Aire de púlsar'] },
+  },
+  f404: {
+    tramp: { names: ['Trampolín encantado', 'Telarañas', 'Lona de sábana', 'Muelles de ataúd', 'Escoba turbo', 'Poltergeist'], values: [208, 366, 552, 744, 942, 1165] },
+    cold: { names: ['Traje de púlsar', 'Capa de vampiro', 'Pelo de lobo', 'Vendas dobles', 'Armadura embrujada', 'Traje de fantasma'] },
+    o2: { names: ['Aire de púlsar', 'Suspiro', 'Caldero', 'Poción de aire', 'Niebla en frasco', 'Aire de ultratumba'] },
+  },
+  p8: {
+    tramp: { names: ['Trampolín de 8 bits', 'Muelles de píxel', 'Lona de 16 bits', 'Doble salto', 'Bloque sorpresa', 'Nivel secreto'], values: [210, 369, 556, 749, 948, 1170] },
+    cold: { names: ['Traje de fantasma', 'Corazón extra', 'Traje de bloques', 'Escudo de píxel', 'Modo difícil', 'Traje invencible'] },
+    o2: { names: ['Aire de ultratumba', 'Cartucho de aire', 'Barra de vida', 'Burbuja de píxel', 'Aire x8', 'Aire infinito'] },
+  },
+  m87: {
+    tramp: { names: ['Trampolín del templo', 'Cadenas de luz', 'Lona de sombra', 'Chorro doble', 'Anillo de fuego', 'La foto imposible'], values: [212, 366, 540, 724, 898, 1030] },
+    cold: { names: ['Traje invencible', 'Manto de ceniza', 'Traje de sombra', 'Coraza del anillo', 'Escudo de fotones', 'Traje del Coloso'] },
+    o2: { names: ['Aire infinito', 'Ánfora de aire', 'Tanque de sombra', 'Viento del chorro', 'Aire de fotones', 'Aire del Coloso'] },
   },
 };
 export const ORDER = Object.keys(STAGES);
@@ -280,7 +317,8 @@ ORDER.forEach((id, i) => {
   if (id !== 'earth') { U.o2.values = AIR.map((k) => Math.round(secs * k)); U.cold.values = HEAT.map((k) => Math.round(secs * k * (S.hot ? 1.2 : 1))); }
   if (S.hot) U.cold.values[0] = Math.round(secs * 0.4); // sin el primer traje solar casi no se aguanta
   if (S.cruise) U.tramp.values[5] = Math.round(U.tramp.values[5] * 1.12); // aquí cada bote recupera menos (sim.js), y a cambio el último nivel llega más lejos
-  for (const k in SHARE) U[k].costs = STEPS.map((x) => Math.round((i ? TOTAL + MORE * i : FIRST) * SHARE[k] * (S.hot ? STAR[k] : 1) * x / 5) * 5); // en las estrellas, el traje es lo más caro
+  S.hard = Math.max(0, Math.min(1, (i - 3) / 12)) + Math.max(0, i - 23) * 0.06; // de Júpiter en adelante se va poniendo serio: más obstáculos, más rápidos, y las recargas más separadas
+  for (const k in SHARE) U[k].costs = STEPS.map((x) => Math.round((i ? TOTAL + MORE * i + 60 * Math.max(0, i - 23) : FIRST) * SHARE[k] * (S.hot ? STAR[k] : 1) * x / 5) * 5); // en las estrellas, el traje es lo más caro
 });
 export const MAX_LEVEL = 5;
 export const KEEP = 0.6; // parte de las monedas que se salva al morir; bajando a tiempo o llegando, todas
@@ -311,7 +349,13 @@ export const RULES = {
   romano: { name: 'Viento estelar', say: 'Rachas de viento y oleadas de calor', wind: 2, gust: 6, pulse: 0.8 },
   r1500: { name: 'Engranajes', say: 'La máquina mueve la lona sin parar', slide: 3.2, per: 7 },
   q88: { name: 'Luz fría', say: 'La luz atrae lo que brilla y da turbo', magnet: 2.6, turbo: 2 },
-  agujero: { name: 'Sin final', say: 'Te atrae a un lado. Pasada X-2200, no hay final', wind: 1.8, turbo: 1.5 },
+  agujero: { name: 'Tira de ti', say: 'Te atrae a un lado, pero hay más turbos', wind: 1.8, turbo: 1.5 },
+  c310: { name: 'Suelo pegajoso', say: 'Cuesta frenar, pero hay muchos más aros', slip: 0.6, many: 1.5 },
+  d77: { name: 'Pisotones', say: 'Los dinosaurios hacen temblar la lona', slide: 3.4, per: 5.5 },
+  pulsar: { name: 'Faro', say: 'El faro da una vuelta tras otra: viento y calor a golpes', wind: 2.4, gust: 4, pulse: 1 },
+  f404: { name: 'Casa encantada', say: 'La lona se mueve sola y algo te empuja', slide: 2.6, per: 9, wind: 1.6, gust: 9 },
+  p8: { name: 'Nivel extra', say: 'Aros dobles y más turbos, pero la lona no para', ring: 2, turbo: 1.6, slide: 3.4, per: 6.5 },
+  m87: { name: 'Sin final', say: 'Tira de ti con fuerza. Pasada X-2200, no hay final', wind: 2.3, turbo: 1.5 },
 };
 export const ZONE = 100; // cada cuántas unidades hay un sitio nuevo más allá del último
 
@@ -388,7 +432,13 @@ export const LANDMARKS = {
   romano: [[100, 'Un millón de soles'], [30e9, 'Fuera de la corona'], [1e13, 'Adiós, estrella'], [3e3 * LY, 'Sales de Triángulo'], [500e3 * LY, 'El gran vacío'], [15e6 * LY, 'Sombrero ya está cerca']],
   r1500: [[100, 'Alguien da cuerda'], [20e3, 'Sobre las chimeneas'], [1e9, 'Adiós, R-1500'], [1e13, 'Fin de su sistema'], [1e3 * LY, 'La franja de polvo']],
   q88: [[100, 'Aquí nunca amanece'], [20e3, 'Se apagan las farolas'], [1e9, 'Adiós, Q-88'], [1e13, 'Fin de su sistema'], [2e3 * LY, 'Todo gira más deprisa'], [17e3 * LY, 'Algo muy grande delante']],
-  agujero: [[100, 'Aquí el tiempo va lento'], [1e13, 'Escapas del disco'], [1e15, 'La luz se dobla'], [5e3 * LY, 'Sales del Sombrero'], [500e3 * LY, 'Entre galaxias'], [4e6 * LY, 'Nadie ha llegado aquí']],
+  agujero: [[100, 'Aquí el tiempo va lento'], [1e13, 'Escapas del disco'], [1e15, 'La luz se dobla'], [5e3 * LY, 'Sales del Sombrero'], [500e3 * LY, 'Entre galaxias'], [4e6 * LY, 'Remolino ya está cerca']],
+  c310: [[100, 'Huele a azúcar'], [20e3, 'Sobre las piruletas'], [1e9, 'Adiós, C-310'], [1e13, 'Fin de su sistema'], [1e3 * LY, 'Un brazo de Remolino'], [8e3 * LY, 'Se oyen rugidos']],
+  d77: [[100, 'No despiertes al grande'], [20e3, 'Sobre los volcanes'], [1e9, 'Adiós, D-77'], [1e13, 'Fin de su sistema'], [2e3 * LY, 'Nube de estrellas nuevas'], [14e3 * LY, 'Un faro a lo lejos']],
+  pulsar: [[100, 'El faro del cosmos'], [30e9, 'Fuera de los haces'], [1e13, 'Adiós, púlsar'], [3e3 * LY, 'Sales de Remolino'], [500e3 * LY, 'Otra vez el vacío'], [14e6 * LY, 'Virgo A ya está cerca']],
+  f404: [[100, 'Aquí no vive nadie'], [20e3, 'La casa te mira'], [1e9, 'Adiós, F-404'], [1e13, 'Fin de su sistema'], [1e3 * LY, 'Millones de estrellas viejas'], [11e3 * LY, 'Suena una musiquilla']],
+  p8: [[100, 'Pulsa para empezar'], [20e3, 'Pantalla 2'], [1e9, 'Adiós, P-8'], [1e13, 'Fin de su sistema'], [3e3 * LY, 'Un chorro de luz azul'], [20e3 * LY, 'El jefe final']],
+  m87: [[100, 'El de la foto'], [1e14, 'Escapas del anillo'], [1e16, 'Junto al chorro'], [20e3 * LY, 'Sales de Virgo A'], [1e6 * LY, 'Entre galaxias'], [6e6 * LY, 'Nadie ha llegado aquí']],
 };
 
 // Lunas que se ven al pasar, a la altura a la que quedan sobre el punto de salida.

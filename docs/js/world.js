@@ -4,6 +4,7 @@ import { makeKid, makeTrampoline, makeYard, makeGround, makeSkyDecor, makeStatio
 import { makeGas, makeAlien, ALIEN_SKY } from './alien.js';
 import { galaxyArt, FAR_SKY } from './galaxias.js';
 import { PLACE_SKY, lookOf } from './obstaculos.js';
+import './mundos.js';
 import { makeMoonland, makeFlyby } from './moons.js';
 import { makeMachine } from './machine.js';
 import { WHO } from './looks.js';
@@ -32,6 +33,7 @@ const AIRY = {
   jupiter: ['#9c6a4a', '#e6c39a', '#4a2a28'], saturn: ['#b08c50', '#f0dca8', '#4a3a28'], titan: ['#a8621c', '#eaa84c', '#4a2a10'], proxima: ['#7a1c12', '#f58a3a', '#4a0f0c'], uranus: ['#4f9fae', '#c2eef0', '#1c4a5c'], neptune: ['#1f3f9c', '#6f9cec', '#0f1f54'],
   b345: ['#2c2f6e', '#e07a9a', '#1f1a44'], k72: ['#5a1f2c', '#e8683a', '#2c1018'], t908: ['#1f5a8c', '#8fe0e0', '#0f2c4c'], z1010: ['#4a2f7a', '#f0a8c0', '#241744'],
   v1: ['#b8762a', '#fff0b0', '#5a3414'], g212: ['#3f8f9a', '#e8d0f4', '#232a54'], n640: ['#4f8fb8', '#fbe6ac', '#2a3a5a'], romano: ['#1f3fb0', '#b0d0ff', '#101c50'], r1500: ['#5a4030', '#e8b878', '#241a18'], q88: ['#070a1c', '#1f4a6a', '#060814'], agujero: ['#05040a', '#3a1c1c', '#08060e'],
+  c310: ['#c8689a', '#ffdce4', '#4a2450'], d77: ['#4a6a5a', '#f0bc70', '#1f2a20'], pulsar: ['#34186a', '#cca4ff', '#1a0e38'], f404: ['#141028', '#5c4480', '#0a0814'], p8: ['#140f3c', '#e05ac0', '#0c0a24'], m87: ['#04030a', '#3c2414', '#060408'],
 };
 for (const [k, [a, b, d]] of Object.entries(AIRY)) { const A = new THREE.Color(a), B = new THREE.Color(b), D = new THREE.Color(d), mix = (x, y, t) => x.clone().lerp(y, t); PALETTE[k] = [[0, A, B], [110, mix(A, D, 0.4), mix(B, A, 0.25)], [180, mix(A, D, 0.9), mix(B, D, 0.55)], [250, new THREE.Color('#0a0914'), D], [330, new THREE.Color('#04030a'), new THREE.Color('#0c0a14')], [1100, new THREE.Color('#04030a'), new THREE.Color('#0c0a14')]]; }
 // Fondo de cada sitio: A = suelo que dejas atrás, B = astro vecino, C = próximo destino.
@@ -59,10 +61,16 @@ const SCENE = {
   romano: { A: 'romano', B: 'n640', C: 'r1500', airA: '#9ac0ff', airB: '#f0d890', airC: '#e0a868', halo: 0, fog: '#5a86f0' },
   r1500: { A: 'r1500', B: 'x2200', C: 'q88', airA: '#e0a868', airB: '#8f8d96', airC: '#4af0c8', halo: 0, fog: '#b8885a' },
   q88: { A: 'q88', B: 'r1500', C: 'agujero', airA: '#4af0c8', airB: '#e0a868', airC: '#ff9a3a', halo: 0, fog: '#142844' },
-  agujero: { A: 'agujero', B: 'q88', C: 'x2200', airA: '#ff9a3a', airB: '#4af0c8', airC: '#e6b23a', halo: 0, fog: '#1c1018' },
+  agujero: { A: 'agujero', B: 'q88', C: 'c310', airA: '#ff9a3a', airB: '#4af0c8', airC: '#ffb0cc', halo: 0, fog: '#1c1018' },
+  c310: { A: 'c310', B: 'x2200', C: 'd77', airA: '#ffb0cc', airB: '#8f8d96', airC: '#e0b06a', halo: 0, fog: '#eea4c0' },
+  d77: { A: 'd77', B: 'c310', C: 'pulsar', airA: '#e0b06a', airB: '#ffb0cc', airC: '#d0b0ff', halo: 0, fog: '#c89a5c' },
+  pulsar: { A: 'pulsar', B: 'd77', C: 'f404', airA: '#d0b0ff', airB: '#e0b06a', airC: '#8a7ac0', halo: 0, fog: '#8456d8' },
+  f404: { A: 'f404', B: 'x2200', C: 'p8', airA: '#8a7ac0', airB: '#8f8d96', airC: '#ff6ac8', halo: 0, fog: '#332750' },
+  p8: { A: 'p8', B: 'f404', C: 'm87', airA: '#ff6ac8', airB: '#8a7ac0', airC: '#ffb43a', halo: 0, fog: '#54268a' },
+  m87: { A: 'm87', B: 'p8', C: 'x2200', airA: '#ffb43a', airB: '#ff6ac8', airC: '#e6b23a', halo: 0, fog: '#1c120e' },
 };
 const SPIN = 0.55; // vueltas del escaparate, en radianes por segundo
-const RING = { saturn: 1, uranus: 2, agujero: 3 }, WEATHER = 70;
+const RING = { saturn: 1, uranus: 2, agujero: 3, m87: 3 }, WEATHER = 70;
 
 const SKY_FRAG = /* glsl */`
 precision highp float;
@@ -132,7 +140,7 @@ export class World {
 
     // Cada suelo se construye la primera vez que se visita: así arranca rápido y ocupa poco.
     const gas = (k) => () => makeGas(k), alien = (k) => () => makeAlien(k), sat = (k) => () => makeMoonland(k);
-    this.make = { earth: () => { const L = LOOK[this.season], y = makeYard(L); dressYard(y, this.season); return y; }, station: makeStation, moon: () => makeGround('moon'), mars: () => makeGround('mars'), jupiter: gas('jupiter'), saturn: gas('saturn'), uranus: gas('uranus'), neptune: gas('neptune'), proxima: gas('proxima'), europa: sat('europa'), titan: sat('titan'), titania: sat('titania'), triton: sat('triton'), b345: alien('b345'), k72: alien('k72'), t908: alien('t908'), z1010: alien('z1010'), v1: gas('v1'), g212: alien('g212'), n640: alien('n640'), romano: gas('romano'), r1500: alien('r1500'), q88: alien('q88'), agujero: gas('agujero') };
+    this.make = { earth: () => { const L = LOOK[this.season], y = makeYard(L); dressYard(y, this.season); return y; }, station: makeStation, moon: () => makeGround('moon'), mars: () => makeGround('mars'), jupiter: gas('jupiter'), saturn: gas('saturn'), uranus: gas('uranus'), neptune: gas('neptune'), proxima: gas('proxima'), europa: sat('europa'), titan: sat('titan'), titania: sat('titania'), triton: sat('triton'), b345: alien('b345'), k72: alien('k72'), t908: alien('t908'), z1010: alien('z1010'), v1: gas('v1'), g212: alien('g212'), n640: alien('n640'), romano: gas('romano'), r1500: alien('r1500'), q88: alien('q88'), agujero: gas('agujero'), c310: alien('c310'), d77: alien('d77'), pulsar: gas('pulsar'), f404: alien('f404'), p8: alien('p8'), m87: gas('m87') };
     this.lands = {}; this.decors = { earth: makeSkyDecor(), station: makeOrbitDecor() };
     this.tramp = makeTrampoline(); this.kid = makeKid(); this.logo = makeLogo(); this.shop = makeWorkshop(); this.shop.visible = false;
     this.scene.add(...Object.values(this.decors), this.tramp.root, this.kid.root, this.logo, this.shop);

@@ -77,7 +77,11 @@ const FAR = [
   ['#a48ae0', '#3f4a8a', '#c8f4ea', '#26264a', '#ff9ad0', '#5fd0c0'], ['#e0a83a', '#5a7a3a', '#fff4d8', '#3f3424', '#f07a4a', '#8ab8d8'],
   ['#dfeaff', '#1f3f9a', '#7ab0ff', '#141c3a', '#f2b632', '#3f6ae0'], // Romano
   ['#b8763a', '#4a4f58', '#e8d0a0', '#24262b', '#5fd0b8', '#8a4a24'], ['#2a3f6a', '#14182c', '#5ff0c8', '#0c0e1c', '#f060d0', '#3a6ab0'],
-  ['#2c2838', '#ff9a3a', '#e8e2f0', '#0e0c16', '#ffc85a', '#6a4a9a']];
+  ['#2c2838', '#ff9a3a', '#e8e2f0', '#0e0c16', '#ffc85a', '#6a4a9a'],
+  ['#f08ab0', '#7a3a24', '#fff0e8', '#4a241c', '#5ac8c0', '#ffd05a'], ['#6a8a3a', '#6a4a2c', '#f0e0b8', '#2c2418', '#f07a2a', '#4a7a6a'], // C-310, D-77
+  ['#e4dcfa', '#3a2a6a', '#4af0e8', '#1c1438', '#b48af4', '#7a58d0'], // Púlsar
+  ['#4a3a6a', '#1c1628', '#e8e4f4', '#100c18', '#f08a2a', '#6a9a5a'], ['#3a4ae0', '#1c1450', '#ff5ac8', '#100c30', '#ffe04a', '#4affd8'], // F-404, P-8
+  ['#3c332c', '#ffb43a', '#f4e8d0', '#100c0a', '#a8d0ff', '#a83c10']]; // Coloso M87
 for (const [a, b, c, k, e, f] of FAR) SUITS.push(
   { top: a, dark: b, arm: a, leg: b, leg2: a, boot: k, hand: k, belt: k, fat: 0.12, band: c, pack: k },
   { top: c, dark: b, arm: b, leg: c, leg2: b, boot: k, hand: k, belt: e, fat: 0.13, band: e, pack: a, plate: a },
@@ -420,7 +424,8 @@ const ROCKY = {
   europa: ['#e2dccf', '#f0ece2', '#cfc4b0', '#a0583a'], titan: ['#d8963a', '#c8842e', '#e4aa52', '#eebc6a'], titania: ['#9a9590', '#85807c', '#b2aca6', '#d6d2cc'], triton: ['#e0c2ba', '#cda49e', '#f0e0da', '#7d5c5e'], proxima: ['#e8521f', '#f47a2a', '#cc3a1a', '#ffc85a'],
   b345: ['#1f6f78', '#2f9a72', '#8a4ab0', '#bfeadf'], k72: ['#8f3a34', '#5f2228', '#c0684a', '#d8a07a'], t908: ['#1b5f88', '#2a86ae', '#f2a48e', '#d6f0f6'],
   z1010: ['#74427c', '#4aa89a', '#d8785a', '#f0d8ee'], v1: ['#ffd878', '#fff0b8', '#f6b84a', '#fffbe8'], g212: ['#a8a0dc', '#7ad8c8', '#d8b0f0', '#f4fbff'], n640: ['#d8b04a', '#8aa84a', '#f0d890', '#fff6e0'],
-  romano: ['#6fa0ff', '#a8c8ff', '#4a78f0', '#f0f6ff'], r1500: ['#a86a38', '#6a6e78', '#d09a58', '#3a3c44'], q88: ['#141a34', '#1f2c54', '#0e1226', '#4af0c8'], agujero: ['#050409', '#08060e', '#030206', '#1a1020'], x2200: ['#3a3f4a', '#e6b23a', '#565064', '#8f8d96'],
+  romano: ['#6fa0ff', '#a8c8ff', '#4a78f0', '#f0f6ff'], r1500: ['#a86a38', '#6a6e78', '#d09a58', '#3a3c44'], q88: ['#141a34', '#1f2c54', '#0e1226', '#4af0c8'], agujero: ['#050409', '#08060e', '#030206', '#1a1020'],
+  c310: ['#f4a8c4', '#fff0f0', '#e0607a', '#8ae0d8'], d77: ['#6a7a3a', '#3f6a54', '#b87a3a', '#ff7a2a'], pulsar: ['#c8a8ff', '#f0e8ff', '#9a70f0', '#ffffff'], f404: ['#2c2444', '#463a66', '#1c162c', '#e08a2a'], p8: ['#2a1f7a', '#ff5ac8', '#4affd8', '#ffe04a'], m87: ['#040305', '#080608', '#020203', '#20140c'], x2200: ['#3a3f4a', '#e6b23a', '#565064', '#8f8d96'],
 };
 export function planetTexture(kind) {
   const R = seeded(kind.length * 91 + 5);

@@ -8,6 +8,7 @@ const mixHex = (a, b, t) => [1, 3, 5].map((i) => { const p = parseInt(a.slice(i,
 const VIEW = { // giro, achatado, brazos, vuelta de los brazos, núcleo, disco, borde, estrellas que nacen
   via: [0.5, 0.62, 4, 4.2, '#fff0c0', '#c8b4f0', '#4a4a9a', '#ff8ac0'], andromeda: [-0.62, 0.34, 2, 5.4, '#fff4d8', '#a8c0f0', '#2f4a9a', '#e8a0c8'],
   triangulo: [0.9, 0.7, 2, 2.6, '#fdf6e0', '#7fd0e8', '#2a5a9a', '#ff6aa0'], sombrero: [-0.12, 0.2, 0, 0, '#fff2cc', '#e8c088', '#8a5a3a', '#ffe0a0'],
+  remolino: [0.2, 0.86, 2, 5, '#fff0d8', '#9ab8f4', '#34509a', '#ff7aa8'], virgo: [0.3, 0.84, 0, 0, '#fffbe8', '#f0cc90', '#8a6238', '#a8d4ff'],
 };
 export function galaxyArt(id, n = 48) {
   const [turn, flat, arms, wind, core, mid, edge, born] = VIEW[id], R = seeded(id.length * 31 + 7), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), hat = id === 'sombrero';
@@ -17,9 +18,12 @@ export function galaxyArt(id, n = 48) {
     if (arms) { const s = Math.cos(arms * a - wind * Math.log(r + 0.12) * arms / 2.2); k += Math.max(0, s) ** 1.6 * Math.exp(-r * 1.7) * 1.05 * (r < 0.95 ? 1 : 0); k *= 0.72 + noise * 0.5; }
     else k = r < 0.97 ? 0.42 + 0.4 * Math.exp(-r * 2) + (noise - 0.5) * 0.12 : 0;
     if (id === 'andromeda' && Math.abs(r - 0.6) < 0.045) k *= 0.35;
+    if (id === 'virgo') k = Math.exp(-r * 2.1) * (0.85 + noise * 0.3); // una bola de estrellas viejas
     if (r > 0.98) k = 0; let t = Math.min(1, Math.round((k + bulge) * 7) / 7), col = t > 0.62 ? mixHex(mid, core, (t - 0.62) / 0.38) : mixHex(edge, mid, t / 0.62);
     if (arms && k > 0.34 && r > 0.24 && noise > 0.93) { col = mixHex(born, '#ffffff', R() * 0.5); t = 1; }
     if (hat && v > 0 && Math.abs(r - 0.82) < 0.13 && t > 0) { col = mixHex('#2a1810', '#5a3422', noise); t = 0.95; } // la franja de polvo que le da nombre
+    if (id === 'virgo' && u > 0.06 && u < 0.86 && Math.abs(v + u * 0.1) < 0.028 + u * 0.03) { col = mixHex('#8ab8ff', '#ffffff', noise); t = 1 - u * 0.5; } // su chorro
+    if (id === 'remolino') { const d = Math.hypot(px - 0.7, py + 0.66); if (d < 0.2) { col = mixHex('#c8a070', '#fff4d8', Math.max(0, 1 - d * 6)); t = Math.max(t, 1 - d * 3); } } // la galaxia pequeña que lo acompaña
     if (t < 0.15) { if (noise > 0.985 && r > 0.9) { col = [200, 210, 240]; t = 0.6; } else continue; }
     im.data.set([...col, Math.min(255, t * 330)], (j * n + i) * 4);
   }

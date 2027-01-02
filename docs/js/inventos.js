@@ -27,6 +27,12 @@ const LIST = [
   L('agil', 'Traje ceñido', 'Pasas más cerca sin que te den', ['...oo...', '...oo...', '..xxxx..', '...xx...', '...xx...', '...xx...', '..x..x..', '..x..x..']),
   L('filon', 'Filón', 'Las filas traen una moneda más', ['......oo', '......oo', '....oo..', '....oo..', '..oo....', '..oo....', 'oo......', 'oo......']),
   L('racha', 'Racha corta', 'El premio llega con dos clavados, no con tres', ['...o....', '...oo...', '..ooo.o.', '.oooooo.', '.ooxxoo.', 'ooxxxxoo', '.oxxxxo.', '..xxxx..']),
+  L('chicle', 'Chicle', 'Un golpe ya no te corta la racha', ['..oooo..', '.oxoooo.', 'oxoooooo', 'oooooooo', 'oooooooo', '.oooooo.', '..oooo..', '..x..x..']),
+  L('coraza', 'Coraza de dino', 'Los golpes gastan la mitad de traje', ['...oo...', '..oxxo..', '.oxxxxo.', 'oxxxxxxo', 'xxxxxxxx', '.xxxxxx.', '.xx..xx.', '.oo..oo.']),
+  L('dinamo', 'Dinamo', 'Cada turbo te da también aire y calor', ['.xxxxxx.', 'x......x', 'x..oo..x', 'x.oo...x', 'x.ooo..x', 'x...oo.x', 'x..oo..x', '.xxxxxx.']),
+  L('capa', 'Capa fantasma', 'Con el turbo, atraviesas los obstáculos', ['..xxxx..', '.xxxxxx.', '.xoxxox.', '.xoxxox.', '.xxxxxx.', '.xxxxxx.', '.xxxxxx.', '.x.xx.x.']),
+  L('marcador', 'Marcador', 'El premio de la racha da el doble de monedas', ['xxxxxxxx', 'x......x', 'x.o..o.x', 'x.ooo..x', 'x..ooo.x', 'x.o..o.x', 'x......x', 'xxxxxxxx']),
+  L('honda', 'Honda', 'El extra por bajar a tiempo crece más deprisa', ['x......x', 'x.oooo.x', 'x.oooo.x', '.x.oo.x.', '..x..x..', '...xx...', '...xx...', '...xx...']),
 ];
 export const INVENTOS = Object.fromEntries(LIST.map((v, i) => [v.id, { ...v, at: ORDER[i + 1] }]));
 export const inventOf = (place) => Object.values(INVENTOS).find((v) => v.at === place);

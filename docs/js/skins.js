@@ -3,6 +3,7 @@
 // Cabeza centrada en x, con la cara hacia +z (z = 0,19). `fit`: [torso, segundo, pantalón, botas, manos, detalles].
 import { WHO } from './looks.js';
 import more from './skins2.js';
+import last from './skins3.js';
 
 export const RARITY = [{ name: 'Normal', color: '#7ec850', w: 55 }, { name: 'Rara', color: '#3fa8f0', w: 28 }, { name: 'Épica', color: '#b45cf0', w: 13 }, { name: 'Legendaria', color: '#f2b632', w: 4 }];
 export const PRICE = 200;
@@ -120,7 +121,7 @@ const S = {
   horizonte: ['Señor del Horizonte', 'agujero', 3, '#07060c', ['#0c0a14', '#ff9a3a', '#0c0a14', '#ff9a3a', '#ffd070', '#ffe2a0'], () => [box('#07060c', 0.5, 0.5, 0.46, 0.27), ...dots('#fff4d0', 0.29, 0.1, 0.1, 0.24), ...Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 6.283; return [Math.cos(a) * 0.5, 0.3 + Math.cos(a) * 0.1, Math.sin(a) * 0.46, 0.19, 0.06, 0.19, ['#fff4d0', '#ffb84a', '#f0702a'][i % 3]]; }), ...Array.from({ length: 9 }, (_, i) => { const a = i / 8 * 3.1416; return [Math.cos(a) * 0.36, 0.36 + Math.sin(a) * 0.36, -0.16, 0.13, 0.13, 0.06, i % 2 ? '#ffd070' : '#ff9a3a']; })], (z) => [...cape('#2a1430'), [0, 1.24, z, 0.26, 0.26, 0.04, '#ff9a3a'], [0, 1.24, z + 0.02, 0.16, 0.16, 0.05, '#050409'], [0, 1.24, z + 0.01, 0.42, 0.05, 0.05, '#ffe2a0'], ...M([0.4, 1.54, 0, 0.3, 0.12, 0.42, '#ff9a3a'], [0.5, 1.64, 0, 0.14, 0.14, 0.24, '#ffd070'])]],
 };
 // Al importar este archivo, las skins se suman a los personajes de siempre.
-Object.assign(S, more({ K, W, M, box, eyes, dots, brow, mouth, man, cape, wings, belly, crown }));
+{ const kit = { K, W, M, box, eyes, dots, brow, mouth, man, cape, wings, belly, crown }; Object.assign(S, more(kit), last(kit)); }
 export const SKINS = Object.keys(S);
 for (const [id, [name, place, rar, skin, fit, head, body]] of Object.entries(S)) WHO[id] = { name, place, rar, skin, fit, head, body, cost: 0 };
 // A veces la máquina da monedas en vez de una skin. `w`: de cada 100 tiradas; `rar`: color y confeti de la rareza parecida.
